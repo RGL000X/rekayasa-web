@@ -10,7 +10,7 @@
         <tr><th scope="row" class="fw-normal">Gedung</th><td>{{ $room->building?->name }}</td></tr>
         <tr><th scope="row" class="fw-normal">Lantai / ukuran</th><td>{{ $room->floor }} · {{ $room->size }}</td></tr>
         <tr><th scope="row" class="fw-normal">Sewa</th><td>Rp {{ number_format((float) $room->monthly_rent, 0, ',', '.') }}/bulan</td></tr>
-        <tr><th scope="row" class="fw-normal">Status</th><td><span class="badge text-bg-secondary">{{ $room->status }}</span></td></tr>
+        <tr><th scope="row" class="fw-normal">Status</th><td><span class="badge text-bg-secondary">{{ \App\Support\StatusLabels::room($room->status) }}</span></td></tr>
         <tr><th scope="row" class="fw-normal">Penghuni aktif</th><td>{{ $room->activeResident?->user?->name ?? '—' }}</td></tr>
     </tbody></table>
     @can('update', $room)<a href="{{ route('admin.kamar.edit', $room) }}" class="btn btn-sm btn-outline-primary mt-2">Edit</a>@endcan

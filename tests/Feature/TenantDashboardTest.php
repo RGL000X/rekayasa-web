@@ -60,7 +60,7 @@ class TenantDashboardTest extends TestCase
             ->assertSee('Tagihan aktif')
             ->assertSee('Pengingat jatuh tempo')        // alert jatuh tempo (H-1)
             ->assertSee('Riwayat pembayaran ringkas')
-            ->assertSee('transfer')
+            ->assertSee('Transfer')
             ->assertSee('Keluhan')->assertSee('AC rusak')
             ->assertSee('Notifikasi terbaru')->assertSee('Notif X')
             // navbar penghuni

@@ -19,7 +19,7 @@
         </tbody>
     </table>
     <p class="text-muted small mb-0">
-        Pengajuan berstatus <strong>{{ $booking->status }}</strong>. Menunggu keputusan pemilik; riwayat status tercatat.
+        Pengajuan berstatus <strong>{{ \App\Support\StatusLabels::booking($booking->status) }}</strong>. Riwayat status tercatat.
     </p>
     <div class="mt-3">
         <a href="{{ route('kamar.show', $booking->room_id) }}" class="btn btn-outline-secondary btn-sm">Kembali ke kamar</a>

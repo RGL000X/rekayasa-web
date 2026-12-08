@@ -3,7 +3,6 @@
 @section('title', 'Pembayaran')
 
 @php
-    $labels = ['lunas'=>'Lunas','menunggu_verifikasi'=>'Menunggu verifikasi','ditolak'=>'Ditolak','terlambat'=>'Terlambat','belum_dibayar'=>'Belum dibayar'];
     $classes = ['lunas'=>'text-bg-success','menunggu_verifikasi'=>'text-bg-warning','ditolak'=>'text-bg-danger','terlambat'=>'text-bg-danger','belum_dibayar'=>'text-bg-secondary'];
 @endphp
 
@@ -29,7 +28,7 @@
                         <td>{{ $invoice->issue_date->format('d/m/Y') }}</td>
                         <td>{{ $invoice->due_date->format('d/m/Y') }}</td>
                         <td>Rp {{ number_format((float) $invoice->total_amount, 0, ',', '.') }}</td>
-                        <td><span class="badge {{ $classes[$status] }}">{{ $labels[$status] }}</span></td>
+                        <td><span class="badge {{ $classes[$status] }}">{{ \App\Support\StatusLabels::paymentFlow($status) }}</span></td>
                         <td>
                             @if ($invoice->status !== \App\Models\Invoice::STATUS_PAID)
                                 <a href="{{ route('tenant.payments.create', $invoice) }}" class="btn btn-sm btn-primary">Bayar / kirim bukti</a>

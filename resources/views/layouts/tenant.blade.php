@@ -93,7 +93,7 @@
                                 <span class="d-none d-sm-inline">{{ auth()->user()->name }}</span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end">
-                                <li><span class="dropdown-item-text small text-muted">{{ auth()->user()->email }}<br>peran: {{ auth()->user()->role }}</span></li>
+                                <li><span class="dropdown-item-text small text-muted">{{ auth()->user()->email }}<br>peran: {{ \App\Support\StatusLabels::role(auth()->user()->role) }}</span></li>
                                 <li><hr class="dropdown-divider"></li>
                                 <li>
                                     <form method="POST" action="{{ route('logout') }}" class="px-3 py-1">

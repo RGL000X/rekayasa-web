@@ -4,13 +4,7 @@
 
 @php
     $available = $room->status === \App\Models\Room::STATUS_AVAILABLE;
-    $statusLabels = [
-        \App\Models\Room::STATUS_AVAILABLE => 'Tersedia',
-        \App\Models\Room::STATUS_BOOKED => 'Dipesan',
-        \App\Models\Room::STATUS_OCCUPIED => 'Terisi',
-        \App\Models\Room::STATUS_MAINTENANCE => 'Perbaikan',
-    ];
-    $statusLabel = $statusLabels[$room->status] ?? ucfirst($room->status);
+    $statusLabel = \App\Support\StatusLabels::room($room->status);
     $rent = (float) $room->monthly_rent;
 @endphp
 

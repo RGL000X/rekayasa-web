@@ -45,7 +45,7 @@
         <label for="status" class="form-label">Status</label>
         <select name="status" id="status" class="form-select @error('status') is-invalid @enderror" required>
             @foreach ($statuses as $status)
-                <option value="{{ $status }}" @selected(old('status', $room->status ?? 'available') === $status)>{{ $status }}</option>
+                <option value="{{ $status }}" @selected(old('status', $room->status ?? 'available') === $status)>{{ \App\Support\StatusLabels::room($status) }}</option>
             @endforeach
         </select>
         @error('status')<div class="invalid-feedback">{{ $message }}</div>@enderror

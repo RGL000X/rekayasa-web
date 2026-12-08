@@ -56,6 +56,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'id_card_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
@@ -73,6 +74,11 @@ class User extends Authenticatable
     public function isProspective(): bool
     {
         return $this->role === self::ROLE_PROSPECTIVE;
+    }
+
+    public function isIdCardVerified(): bool
+    {
+        return $this->id_card_verified_at !== null;
     }
 
     public function bookings(): HasMany

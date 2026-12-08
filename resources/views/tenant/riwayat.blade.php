@@ -2,10 +2,7 @@
 
 @section('title', 'Riwayat transaksi')
 
-@php
-    $labels = ['accepted'=>'Diterima','rejected'=>'Ditolak','pending'=>'Menunggu verifikasi'];
-    $classes = ['accepted'=>'text-bg-success','rejected'=>'text-bg-danger','pending'=>'text-bg-warning'];
-@endphp
+@php($classes = ['accepted'=>'text-bg-success','rejected'=>'text-bg-danger','pending'=>'text-bg-warning'])
 
 @section('content')
 <h1 class="h3 mb-3">Riwayat transaksi</h1>
@@ -23,7 +20,7 @@
                         <td>{{ $payment->paid_at?->format('d/m/Y') ?? $payment->created_at->format('d/m/Y') }}</td>
                         <td>{{ $payment->invoice?->resident?->room?->number }}</td>
                         <td class="small">{{ $payment->invoice?->period_start?->format('d/m/Y') }} — {{ $payment->invoice?->period_end?->format('d/m/Y') }}</td>
-                        <td>{{ $payment->method }}</td>
+                        <td>{{ \App\Support\StatusLabels::paymentMethod($payment->method) }}</td>
                         <td>Rp {{ number_format((float) $payment->amount, 0, ',', '.') }}</td>
                         <td>{{ $payment->sender_name ?? '—' }}</td>
                         <td>
@@ -32,7 +29,7 @@
                             @else — @endif
                         </td>
                         <td>
-                            <span class="badge {{ $classes[$payment->status] ?? 'text-bg-secondary' }}">{{ $labels[$payment->status] ?? $payment->status }}</span>
+                            <span class="badge {{ $classes[$payment->status] ?? 'text-bg-secondary' }}">{{ \App\Support\StatusLabels::payment($payment->status) }}</span>
                             @if ($payment->status === \App\Models\Payment::STATUS_REJECTED && $payment->rejection_reason)<div class="small text-muted">{{ $payment->rejection_reason }}</div>@endif
                         </td>
                     </tr>

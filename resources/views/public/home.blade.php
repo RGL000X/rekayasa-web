@@ -98,7 +98,7 @@
                                 <h3 class="h6 mb-1">Kamar {{ $room->number }}</h3>
                                 @php($available = $room->status === \App\Models\Room::STATUS_AVAILABLE)
                                 <span class="badge {{ $available ? 'text-bg-success' : 'text-bg-secondary' }}">
-                                    {{ $available ? 'Tersedia' : ucfirst($room->status) }}
+                                    {{ \App\Support\StatusLabels::room($room->status) }}
                                 </span>
                             </div>
                             <p class="text-muted small mb-1">{{ $room->building?->name }} · Lantai {{ $room->floor }}</p>

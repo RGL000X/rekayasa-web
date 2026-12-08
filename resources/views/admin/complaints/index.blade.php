@@ -20,7 +20,7 @@
                         <td>{{ $complaint->user?->name }}</td>
                         <td>{{ $complaint->room?->number }}</td>
                         <td>{{ $complaint->title }}</td>
-                        <td><span class="badge text-bg-secondary">{{ $complaint->status }}</span></td>
+                        <td><span class="badge text-bg-secondary">{{ \App\Support\StatusLabels::complaint($complaint->status) }}</span></td>
                         <td><a href="{{ route('admin.keluhan.show', $complaint) }}" class="btn btn-sm btn-outline-secondary">Kelola</a></td>
                     </tr>
                 @endforeach

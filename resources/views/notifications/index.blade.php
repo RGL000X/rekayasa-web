@@ -28,7 +28,7 @@
                     <div class="small">{{ $data['message'] ?? '' }}</div>
                     <div class="small text-muted">
                         {{ $notification->created_at->format('d/m/Y H:i') }}
-                        @if (!empty($data['type'])) · {{ $data['type'] }} @endif
+                        @if (!empty($data['type'])) · {{ \App\Support\StatusLabels::notificationType($data['type']) }} @endif
                     </div>
                     @if (!empty($data['link']))
                         <a href="{{ $data['link'] }}" class="small">Lihat</a>

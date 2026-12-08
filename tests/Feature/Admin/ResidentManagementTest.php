@@ -87,7 +87,7 @@ class ResidentManagementTest extends TestCase
             ->assertSee('Verifikasi')
             ->assertSee(route('admin.penghuni.verify', $user), false)
             ->assertDontSee('Tambah Penghuni')
-            ->assertDontSee('Penghuni Lain');
+            ->assertSee('Penghuni Lain');
     }
 
     /** @test */

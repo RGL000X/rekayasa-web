@@ -3,7 +3,6 @@
 @section('title', 'Dashboard Calon penghuni')
 
 @php
-    $labels = ['pending'=>'Menunggu persetujuan','approved'=>'Disetujui','rejected'=>'Ditolak','cancelled'=>'Dibatalkan'];
     $classes = ['pending'=>'text-bg-warning','approved'=>'text-bg-success','rejected'=>'text-bg-danger','cancelled'=>'text-bg-secondary'];
 @endphp
 
@@ -45,7 +44,7 @@
                         <td>{{ $booking->room?->number }}<br><span class="small text-muted">{{ $booking->room?->building?->name }}</span></td>
                         <td>{{ $booking->start_date->format('d/m/Y') }}</td>
                         <td>{{ $booking->end_date?->format('d/m/Y') ?? '—' }}</td>
-                        <td><span class="badge {{ $classes[$booking->status] ?? 'text-bg-secondary' }}">{{ $labels[$booking->status] ?? $booking->status }}</span></td>
+                        <td><span class="badge {{ $classes[$booking->status] ?? 'text-bg-secondary' }}">{{ \App\Support\StatusLabels::booking($booking->status) }}</span></td>
                         <td><a href="{{ route('booking.show', $booking) }}" class="btn btn-sm btn-outline-secondary">Detail</a></td>
                     </tr>
                 @endforeach

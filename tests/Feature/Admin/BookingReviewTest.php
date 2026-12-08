@@ -161,6 +161,6 @@ class BookingReviewTest extends TestCase
         $booking = Booking::factory()->create(['room_id' => $this->room->id, 'status' => Booking::STATUS_PENDING]);
         $this->actingAs($this->admin)->post(route('admin.bookings.approve', $booking));
         $this->actingAs($this->admin)->get(route('admin.bookings.show', $booking))
-            ->assertOk()->assertSee('Riwayat perubahan status')->assertSee('approved');
+            ->assertOk()->assertSee('Riwayat perubahan status')->assertSee('Disetujui');
     }
 }

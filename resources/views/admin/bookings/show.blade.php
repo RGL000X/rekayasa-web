@@ -11,7 +11,7 @@
         <tr><th scope="row" class="fw-normal">Kamar</th><td>{{ $booking->room?->number }} — {{ $booking->room?->building?->name }}</td></tr>
         <tr><th scope="row" class="fw-normal">Calon penghuni</th><td>{{ $booking->user?->name }} ({{ $booking->user?->email }})</td></tr>
         <tr><th scope="row" class="fw-normal">Mulai / selesai</th><td>{{ $booking->start_date->format('d/m/Y') }} — {{ $booking->end_date?->format('d/m/Y') ?? '—' }}</td></tr>
-        <tr><th scope="row" class="fw-normal">Status</th><td><span class="badge text-bg-secondary">{{ $booking->status }}</span></td></tr>
+        <tr><th scope="row" class="fw-normal">Status</th><td><span class="badge text-bg-secondary">{{ \App\Support\StatusLabels::booking($booking->status) }}</span></td></tr>
         <tr><th scope="row" class="fw-normal">Catatan admin</th><td>{{ $booking->admin_notes ?? '—' }}</td></tr>
     </tbody></table>
 </div></div>
@@ -23,8 +23,8 @@
     <ul class="list-group">
         @foreach ($booking->events as $event)
             <li class="list-group-item">
-                <span class="badge text-bg-light border">{{ $event->from_status ?? '∅' }}</span> →
-                <span class="badge text-bg-secondary">{{ $event->to_status ?? '∅' }}</span>
+                <span class="badge text-bg-light border">{{ $event->from_status ? \App\Support\StatusLabels::booking($event->from_status) : 'Belum ada' }}</span> →
+                <span class="badge text-bg-secondary">{{ $event->to_status ? \App\Support\StatusLabels::booking($event->to_status) : 'Belum ada' }}</span>
                 <span class="small text-muted">{{ $event->created_at->format('d/m/Y H:i') }}</span>
                 @if ($event->user)<span class="small text-muted">oleh {{ $event->user->name }}</span>@endif
                 @if ($event->note)<div class="small">{{ $event->note }}</div>@endif

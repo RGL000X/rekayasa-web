@@ -19,7 +19,14 @@
                         <tr><th scope="row" class="fw-normal">Email</th><td>{{ $user->email }}</td></tr>
                         <tr><th scope="row" class="fw-normal">WhatsApp</th><td>{{ $user->whatsapp ?? '—' }}</td></tr>
                         <tr><th scope="row" class="fw-normal">Alamat asal</th><td>{{ $user->origin_address ?? '—' }}</td></tr>
-                        <tr><th scope="row" class="fw-normal">Peran</th><td><span class="badge text-bg-secondary">{{ $user->role }}</span></td></tr>
+                        <tr>
+                            <th scope="row" class="fw-normal">Peran</th>
+                            <td><span class="badge {{ \App\Support\StatusLabels::roleBadge($user->role) }}">{{ \App\Support\StatusLabels::role($user->role) }}</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="fw-normal">Status verifikasi KTP</th>
+                            <td><span class="badge {{ $user->id_card_verified_at ? 'text-bg-success' : 'text-bg-warning' }}">{{ \App\Support\StatusLabels::verification((bool) $user->id_card_verified_at) }}</span></td>
+                        </tr>
                         <tr><th scope="row" class="fw-normal">Didaftar</th><td>{{ $user->created_at?->format('d/m/Y H:i') ?? '—' }}</td></tr>
                         <tr><th scope="row" class="fw-normal">KTP terunggah</th><td>{{ $user->id_card_path ? 'Ya' : 'Tidak' }}</td></tr>
                     </tbody>
@@ -45,6 +52,7 @@
                 <span class="fw-semibold">Foto / dokumen KTP</span>
                 @if ($idCardExists)
                     <a href="{{ $idCardUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">Buka ukuran penuh</a>
+                    <a href="{{ $idCardDownloadUrl }}" class="btn btn-sm btn-outline-primary" download>Unduh KTP</a>
                 @endif
             </div>
             <div class="card-body">
@@ -66,6 +74,24 @@
                 @endif
             </div>
         </div>
+
+        @if ($idCardExists)
+            <div class="card mt-3">
+                <div class="card-header fw-semibold">Keputusan verifikasi KTP</div>
+                <div class="card-body d-flex flex-wrap gap-2">
+                    <form action="{{ route('admin.penghuni.ktp.valid', $user) }}" method="POST" class="d-inline"
+                        onsubmit="return confirm('Tandai KTP valid dan ubah peran pengguna menjadi penghuni?');">
+                        @csrf
+                        <button type="submit" class="btn btn-success">Valid</button>
+                    </form>
+                    <form action="{{ route('admin.penghuni.ktp.invalid', $user) }}" method="POST" class="d-inline"
+                        onsubmit="return confirm('Tandai KTP tidak valid? Status pengguna tetap calon penghuni.');">
+                        @csrf
+                        <button type="submit" class="btn btn-danger">Tidak Valid</button>
+                    </form>
+                </div>
+            </div>
+        @endif
     </div>
 </div>
 @endsection

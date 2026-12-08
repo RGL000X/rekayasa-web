@@ -28,7 +28,7 @@
                         <td>{{ $room->floor }}</td>
                         <td>{{ $room->size }}</td>
                         <td>Rp {{ number_format((float) $room->monthly_rent, 0, ',', '.') }}</td>
-                        <td><span class="badge text-bg-secondary">{{ $room->status }}</span></td>
+                        <td><span class="badge text-bg-secondary">{{ \App\Support\StatusLabels::room($room->status) }}</span></td>
                         <td>{{ $room->available_at?->format('d/m/Y') ?? '—' }}</td>
                         <td class="text-nowrap">
                             @can('update', $room)

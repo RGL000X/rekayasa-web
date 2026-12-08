@@ -73,6 +73,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/penghuni/create', [ResidentController::class, 'create'])->name('penghuni.create');
         Route::post('/penghuni', [ResidentController::class, 'store'])->name('penghuni.store');
         Route::get('/penghuni/{user}/verify', [ResidentController::class, 'verify'])->name('penghuni.verify');
+        Route::post('/penghuni/{user}/role', [ResidentController::class, 'updateRole'])->name('penghuni.role.update');
+        Route::post('/penghuni/{user}/ktp/valid', [ResidentController::class, 'ktpValid'])->name('penghuni.ktp.valid');
+        Route::post('/penghuni/{user}/ktp/invalid', [ResidentController::class, 'ktpInvalid'])->name('penghuni.ktp.invalid');
         Route::get('/penghuni/{resident}', [ResidentController::class, 'show'])->name('penghuni.show');
         Route::get('/penghuni/{resident}/edit', [ResidentController::class, 'edit'])->name('penghuni.edit');
         Route::put('/penghuni/{resident}', [ResidentController::class, 'update'])->name('penghuni.update');
@@ -129,6 +132,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/id-card/{user}', [PrivateFileController::class, 'idCard'])
         ->can('viewIdCard', 'user')
         ->name('user.id-card');
+
+    Route::get('/id-card/{user}/download', [PrivateFileController::class, 'idCardDownload'])
+        ->can('viewIdCard', 'user')
+        ->name('user.id-card.download');
 
     Route::get('/payments/{payment}/proof', [PrivateFileController::class, 'paymentProof'])
         ->can('viewProof', 'payment')

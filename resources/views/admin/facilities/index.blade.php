@@ -22,7 +22,7 @@
                 @foreach ($facilities as $facility)
                     <tr>
                         <td>{{ $facility->name }}</td>
-                        <td><span class="badge text-bg-secondary">{{ $facility->category }}</span></td>
+                        <td><span class="badge text-bg-secondary">{{ \App\Support\StatusLabels::facilityCategory($facility->category) }}</span></td>
                         <td class="small text-muted">{{ $facility->description }}</td>
                         <td>{{ $facility->rooms_count }}</td>
                         <td class="text-nowrap">

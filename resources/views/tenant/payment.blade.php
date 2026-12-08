@@ -26,7 +26,7 @@
                 {{-- Tidak ada rincian air (A.2); token listrik self-paid. --}}
                 <tr><th scope="row" class="fw-normal">Total</th><td class="text-end fw-semibold">Rp {{ number_format($total, 0, ',', '.') }}</td></tr>
             </tbody></table>
-            <p class="small text-muted mb-0">Status tagihan: <span class="badge text-bg-secondary">{{ $invoice->status }}</span></p>
+            <p class="small text-muted mb-0">Status tagihan: <span class="badge text-bg-secondary">{{ \App\Support\StatusLabels::invoice($invoice->status) }}</span></p>
         </div></div>
     </div>
 

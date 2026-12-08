@@ -59,7 +59,7 @@
                         <td>{{ $payment->paid_at?->format('d/m/Y') ?? $payment->verified_at?->format('d/m/Y') }}</td>
                         <td>{{ $payment->user?->name }}</td>
                         <td>{{ $payment->invoice?->resident?->room?->number }}</td>
-                        <td>{{ $payment->method }}</td>
+                        <td>{{ \App\Support\StatusLabels::paymentMethod($payment->method) }}</td>
                         <td>Rp {{ number_format((float) $payment->amount, 0, ',', '.') }}</td>
                         <td>{{ $payment->sender_name ?? '—' }}</td>
                     </tr>

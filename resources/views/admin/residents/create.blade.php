@@ -14,7 +14,7 @@
             <select name="user_id" id="user_id" class="form-select @error('user_id') is-invalid @enderror" required>
                 <option value="">— Pilih pengguna —</option>
                 @foreach ($users as $user)
-                    <option value="{{ $user->id }}" @selected(old('user_id') == $user->id)>{{ $user->name }} ({{ $user->email }}) — {{ $user->role }}</option>
+                    <option value="{{ $user->id }}" @selected(old('user_id') == $user->id)>{{ $user->name }} ({{ $user->email }}) — {{ \App\Support\StatusLabels::role($user->role) }}</option>
                 @endforeach
             </select>
             @error('user_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
@@ -24,7 +24,7 @@
             <select name="room_id" id="room_id" class="form-select @error('room_id') is-invalid @enderror" required>
                 <option value="">— Pilih kamar —</option>
                 @foreach ($rooms as $room)
-                    <option value="{{ $room->id }}" @selected(old('room_id') == $room->id)>{{ $room->number }} — {{ $room->building?->name }} ({{ $room->status }})</option>
+                    <option value="{{ $room->id }}" @selected(old('room_id') == $room->id)>{{ $room->number }} — {{ $room->building?->name }} ({{ \App\Support\StatusLabels::room($room->status) }})</option>
                 @endforeach
             </select>
             @error('room_id')<div class="invalid-feedback">{{ $message }}</div>@enderror

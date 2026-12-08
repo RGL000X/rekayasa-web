@@ -346,3 +346,13 @@ Progress konfigurasi dan dokumentasi agent: 100%. Progress implementasi eM-Kost:
   - Button **Verifikasi** pada setiap calon penghuni terdaftar; tidak ada konversi otomatis menjadi `resident` karena kamar/mulai sewa wajib admin tentukan.
   - Test baru/regresi: render create kamar; create `$room` undefined; prospective tampil + tombol verifikasi + tombol tambah dihapus + tenant dipisah; data registrasi + KTP + authorized `user.id-card`; KTP hilang + non-admin ditolak.
   - Verifikasi targeted + full + `vendor\bin\pint`; lihat laporan sesi untuk hasil aktual.
+
+- [x] ✅ Manajemen peran pengguna + verifikasi KTP admin `[Selesai]`
+  - Admin `/admin/penghuni`: semua pengguna; badge peran Indonesia **Calon penghuni / Penghuni / Admin**; `text-bg-warning` calon penghuni + `text-bg-success` penghuni + `text-bg-primary` admin; pilih peran `prospective`, `tenant`, `admin`; server validation + `changeRole` admin-only; route `POST /admin/penghuni/{user}/role`.
+  - Verifikasi KTP `admin.penghuni.verify`: KTP privat + unduh **Unduh KTP** via `GET /id-card/{user}/download`, `user.id-card.download`, `viewIdCard`, private disk + anti path traversal + attachment.
+  - Keputusan admin `POST /admin/penghuni/{user}/ktp/valid` + `.../ktp/invalid`; **Valid** mencatat `users.id_card_verified_at` + `role=tenant` (penghuni); **Tidak Valid** membiarkan peran calon penghuni + membersihkan verifikasi + pesan `Tolong cek lagi data yang kamu berikan, statusnya tetap calon penghuni.`
+  - Tombol verification pada daftar: **Verifikasi → Lihat** bila `id_card_verified_at`.
+  - Migration `2026_12_08_020216_add_id_card_verification_to_users_table`; `User::id_card_verified_at` cast + `isIdCardVerified`.
+  - Label/status dipusatkan `App\Support\StatusLabels`; status booking, pembayaran, tagihan, kamar, keluhan, penghuni, peran, verifikasi, metode, kategori, notifikasi, dan peran pengguna ditampilkan Bahasa Indonesia; key status database tidak diubah.
+  - Test `tests/Feature/Admin/UserRoleAndKtpVerificationTest.php`; test lama disesuaikan ke label Bahasa Indonesia tanpa melemahkan pemeriksaan.
+  - Verifikasi: `php artisan test` **187 passed (1004 assertions)**; Pint `--test` untuk seluruh PHP yang berubah passed. Pint `--test` seluruh repo melaporkan baseline `bootstrap/providers.php` + `config/auth.php` (tidak diubah); `npm run build` tidak perlu karena tidak ada perubahan CSS/JS/Vite. Tidak menjalankan migration terhadap MySQL lokal; `.env` tidak diubah.

@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\Resident;
 use App\Models\Room;
 use App\Models\User;
+use App\Support\StatusLabels;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
@@ -62,7 +63,7 @@ class AccessibilityTest extends TestCase
         $this->assertStringContainsString('table-responsive', $html); // tabel responsif
         // status ada teks, tidak hanya warna badge
         $this->assertStringContainsString('badge', $html);
-        $this->assertStringContainsString($room->status, $html);
+        $this->assertStringContainsString(StatusLabels::room($room->status), $html);
 
         // halaman publik katalog
         $html = $this->get('/kamar')->assertOk()->getContent();

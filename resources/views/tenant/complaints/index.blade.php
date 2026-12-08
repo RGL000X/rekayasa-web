@@ -2,10 +2,7 @@
 
 @section('title', 'Keluhan')
 
-@php
-    $labels = ['submitted'=>'Diajukan','processing'=>'Diproses','resolved'=>'Selesai'];
-    $classes = ['submitted'=>'text-bg-warning','processing'=>'text-bg-info','resolved'=>'text-bg-success'];
-@endphp
+@php($classes = ['submitted'=>'text-bg-warning','processing'=>'text-bg-info','resolved'=>'text-bg-success'])
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -28,7 +25,7 @@
                         <td>{{ $complaint->room?->number }}</td>
                         <td>{{ $complaint->title }}</td>
                         <td class="small text-muted">{{ \Illuminate\Support\Str::limit($complaint->description, 60) }}</td>
-                        <td><span class="badge {{ $classes[$complaint->status] ?? 'text-bg-secondary' }}">{{ $labels[$complaint->status] ?? $complaint->status }}</span></td>
+                        <td><span class="badge {{ $classes[$complaint->status] ?? 'text-bg-secondary' }}">{{ \App\Support\StatusLabels::complaint($complaint->status) }}</span></td>
                         <td class="small">{{ $complaint->handling_note ? \Illuminate\Support\Str::limit($complaint->handling_note,50) : '—' }}</td>
                         <td><a href="{{ route('tenant.keluhan.show', $complaint) }}" class="btn btn-sm btn-outline-secondary">Detail</a></td>
                     </tr>

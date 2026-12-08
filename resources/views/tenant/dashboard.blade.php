@@ -26,7 +26,7 @@
             <h2 class="h5">Kamar</h2>
             @if ($room)
                 <p class="mb-1"><strong>{{ $room->number }}</strong> — {{ $room->building?->name }}</p>
-                <p class="small text-muted mb-1">Lantai {{ $room->floor }} · Ukuran {{ $room->size }} · <span class="badge text-bg-secondary">{{ $room->status }}</span></p>
+                <p class="small text-muted mb-1">Lantai {{ $room->floor }} · Ukuran {{ $room->size }} · <span class="badge text-bg-secondary">{{ \App\Support\StatusLabels::room($room->status) }}</span></p>
                 <p class="mb-1">Sewa: <strong>Rp {{ number_format((float) $room->monthly_rent, 0, ',', '.') }}</strong>/bulan</p>
                 <p class="small text-muted mb-0">Mulai sewa {{ $resident?->start_date?->format('d/m/Y') }} · siklus tagihan dari tanggal ini · H+5</p>
             @else
@@ -43,8 +43,7 @@
                 <p class="mb-1">Periode {{ $activeInvoice->period_start->format('d/m/Y') }} — {{ $activeInvoice->period_end->format('d/m/Y') }}</p>
                 <p class="mb-1">Total <strong>Rp {{ number_format((float) $activeInvoice->total_amount, 0, ',', '.') }}</strong> · jatuh tempo {{ $activeInvoice->due_date->format('d/m/Y') }}</p>
                 <p class="mb-3">
-                    @php($labels=['lunas'=>'Lunas','menunggu_verifikasi'=>'Menunggu verifikasi','ditolak'=>'Ditolak','terlambat'=>'Terlambat','belum_dibayar'=>'Belum dibayar'])
-                    <span class="badge text-bg-warning">{{ $labels[$invoiceStatus] ?? $invoiceStatus }}</span>
+                    <span class="badge text-bg-warning">{{ \App\Support\StatusLabels::paymentFlow($invoiceStatus) }}</span>
                 </p>
                 <a href="{{ route('tenant.payments.create', $activeInvoice) }}" class="btn btn-primary btn-sm">Bayar / kirim bukti</a>
                 <a href="{{ route('tenant.payments') }}" class="btn btn-outline-secondary btn-sm">Semua tagihan</a>
@@ -70,9 +69,9 @@
                             @foreach ($recentPayments as $payment)
                                 <tr>
                                     <td>{{ $payment->paid_at?->format('d/m/Y') ?? $payment->created_at->format('d/m/Y') }}</td>
-                                    <td>{{ $payment->method }}</td>
+                                    <td>{{ \App\Support\StatusLabels::paymentMethod($payment->method) }}</td>
                                     <td>Rp {{ number_format((float) $payment->amount, 0, ',', '.') }}</td>
-                                    <td><span class="badge text-bg-secondary">{{ $payment->status }}</span></td>
+                                    <td><span class="badge text-bg-secondary">{{ \App\Support\StatusLabels::payment($payment->status) }}</span></td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -93,7 +92,7 @@
                     @foreach ($complaints as $complaint)
                         <li class="list-group-item px-0 d-flex justify-content-between">
                             <a href="{{ route('tenant.keluhan.show', $complaint) }}">{{ $complaint->title }}</a>
-                            <span class="badge text-bg-secondary">{{ $complaint->status }}</span>
+                            <span class="badge text-bg-secondary">{{ \App\Support\StatusLabels::complaint($complaint->status) }}</span>
                         </li>
                     @endforeach
                 </ul>

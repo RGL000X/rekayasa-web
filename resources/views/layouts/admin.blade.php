@@ -102,7 +102,7 @@
                                 <span class="d-none d-sm-inline">{{ auth()->user()->name }}</span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end">
-                                <li><span class="dropdown-item-text small text-muted">{{ auth()->user()->email }}<br>peran: {{ auth()->user()->role }}</span></li>
+                                <li><span class="dropdown-item-text small text-muted">{{ auth()->user()->email }}<br>peran: {{ \App\Support\StatusLabels::role(auth()->user()->role) }}</span></li>
                                 <li><hr class="dropdown-divider"></li>
                                 <li><a class="dropdown-item" href="{{ route('home') }}"><i class="bi bi-house kost-icon" aria-hidden="true"></i> Beranda</a></li>
                                 <li>
@@ -119,6 +119,10 @@
                 <main>
                     @if (session('status'))
                         <div class="alert alert-success" role="alert">{{ session('status') }}</div>
+                    @endif
+
+                    @if (session('invalid'))
+                        <div class="alert alert-danger" role="alert">{{ session('invalid') }}</div>
                     @endif
 
                     @yield('content')

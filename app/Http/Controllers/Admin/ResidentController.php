@@ -8,16 +8,20 @@ use App\Models\Room;
 use App\Models\User;
 use App\Services\BookingService;
 use App\Services\ResidentService;
+use App\Support\StatusLabels;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ResidentController extends Controller
 {
+    public const KTP_INVALID_MESSAGE = 'Tolong cek lagi data yang kamu berikan, statusnya tetap calon penghuni.';
+
     public function __construct(protected ResidentService $residents, protected BookingService $bookings) {}
 
     public function index(): View
@@ -30,6 +34,7 @@ class ResidentController extends Controller
                 ->where('role', User::ROLE_PROSPECTIVE)
                 ->orderBy('name')
                 ->get(),
+            'users' => User::query()->orderBy('name')->get(),
         ]);
     }
 
@@ -56,9 +61,69 @@ class ResidentController extends Controller
             'user' => $user,
             'idCardExists' => $idCardExists,
             'idCardUrl' => route('user.id-card', $user),
+            'idCardDownloadUrl' => route('user.id-card.download', $user),
             'idCardImage' => in_array($extension, ['jpg', 'jpeg', 'png'], true),
             'idCardPdf' => $extension === 'pdf',
         ]);
+    }
+
+    /** Ubah peran pengguna; hanya admin; peran disinkronkan untuk operasi penghuni berikutnya. */
+    public function updateRole(Request $request, User $user): RedirectResponse
+    {
+        $this->authorize('changeRole', $user);
+
+        $validated = $request->validate([
+            'role' => [
+                'required',
+                'string',
+                Rule::in([User::ROLE_PROSPECTIVE, User::ROLE_TENANT, User::ROLE_ADMIN]),
+            ],
+        ], [
+            'role.in' => 'Peran hanya calon penghuni, penghuni, atau admin.',
+            'role.required' => 'Peran wajib dipilih.',
+        ]);
+
+        $user->forceFill(['role' => $validated['role']])->save();
+
+        return redirect()
+            ->route('admin.penghuni.index')
+            ->with('status', 'Peran pengguna diubah menjadi '.StatusLabels::role($validated['role']).'.');
+    }
+
+    /** KTP valid: verifikasi tercatat + peran calon penghuni berubah menjadi penghuni. */
+    public function ktpValid(User $user): RedirectResponse
+    {
+        $this->authorize('changeRole', $user);
+
+        $idCardPath = $user->id_card_path;
+        $idCardExists = $idCardPath ? Storage::disk('local')->exists($idCardPath) : false;
+
+        if (! $idCardExists) {
+            return redirect()
+                ->route('admin.penghuni.verify', $user)
+                ->with('invalid', self::KTP_INVALID_MESSAGE);
+        }
+
+        $user->forceFill([
+            'id_card_verified_at' => now(),
+            'role' => User::ROLE_TENANT,
+        ])->save();
+
+        return redirect()
+            ->route('admin.penghuni.index')
+            ->with('status', 'KTP valid. Peran pengguna diubah menjadi penghuni.');
+    }
+
+    /** KTP tidak valid: verifikasi dibatalkan; calon penghuni harus memeriksa datanya kembali. */
+    public function ktpInvalid(User $user): RedirectResponse
+    {
+        $this->authorize('changeRole', $user);
+
+        $user->forceFill(['id_card_verified_at' => null])->save();
+
+        return redirect()
+            ->route('admin.penghuni.verify', $user)
+            ->with('invalid', self::KTP_INVALID_MESSAGE);
     }
 
     public function store(Request $request): RedirectResponse

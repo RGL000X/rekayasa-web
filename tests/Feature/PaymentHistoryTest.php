@@ -99,6 +99,6 @@ class PaymentHistoryTest extends TestCase
         Payment::factory()->create(['invoice_id' => $this->invoice->id, 'user_id' => $this->tenant->id, 'status' => Payment::STATUS_REJECTED, 'rejection_reason' => 'Bukti tidak sesuai', 'amount' => 1000000, 'method' => 'transfer', 'paid_at' => '2026-12-01']);
 
         $this->actingAs($this->tenant)->get(route('tenant.riwayat'))->assertOk()
-            ->assertSee('Ditolak')->assertSee('Bukti tidak sesuai')->assertSee('transfer');
+            ->assertSee('Ditolak')->assertSee('Bukti tidak sesuai')->assertSee('Transfer');
     }
 }

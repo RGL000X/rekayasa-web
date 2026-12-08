@@ -22,7 +22,7 @@
                         <td>{{ $booking->room?->number }}<br><span class="small text-muted">{{ $booking->room?->building?->name }}</span></td>
                         <td>{{ $booking->start_date->format('d/m/Y') }}</td>
                         <td>{{ $booking->end_date?->format('d/m/Y') ?? '—' }}</td>
-                        <td><span class="badge text-bg-secondary">{{ $booking->status }}</span></td>
+                        <td><span class="badge text-bg-secondary">{{ \App\Support\StatusLabels::booking($booking->status) }}</span></td>
                         <td class="small">{{ $booking->reviewed_at?->format('d/m/Y H:i') ?? '—' }}</td>
                         <td class="text-nowrap">
                             @if ($booking->status === \App\Models\Booking::STATUS_PENDING)

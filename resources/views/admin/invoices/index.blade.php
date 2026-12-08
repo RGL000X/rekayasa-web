@@ -31,7 +31,7 @@
                         <td>{{ $invoice->issue_date->format('d/m/Y') }}</td>
                         <td>{{ $invoice->due_date->format('d/m/Y') }}</td>
                         <td>Rp {{ number_format((float) $invoice->total_amount, 0, ',', '.') }}</td>
-                        <td><span class="badge text-bg-secondary">{{ $invoice->status }}</span></td>
+                        <td><span class="badge text-bg-secondary">{{ \App\Support\StatusLabels::invoice($invoice->status) }}</span></td>
                     </tr>
                 @endforeach
             </tbody>

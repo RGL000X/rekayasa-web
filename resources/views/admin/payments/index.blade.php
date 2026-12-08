@@ -18,7 +18,7 @@
                         <td>{{ $payment->user?->name }}</td>
                         <td>{{ $payment->invoice?->resident?->room?->number }}</td>
                         <td class="small">{{ $payment->invoice?->period_start?->format('d/m/Y') }} — {{ $payment->invoice?->period_end?->format('d/m/Y') }}</td>
-                        <td>{{ $payment->method }}</td>
+                        <td>{{ \App\Support\StatusLabels::paymentMethod($payment->method) }}</td>
                         <td>Rp {{ number_format((float) $payment->amount, 0, ',', '.') }}
                             @php($total = (float) optional($payment->invoice)->total_amount)
                             @if ($total > 0 && abs((float) $payment->amount - $total) > 0.01)<div class="small text-danger">tagihan Rp {{ number_format($total,0,',','.') }}</div>@endif
@@ -33,7 +33,7 @@
                             @endif
                         </td>
                         <td>
-                            <span class="badge {{ $payment->status === \App\Models\Payment::STATUS_ACCEPTED ? 'text-bg-success' : ($payment->status === \App\Models\Payment::STATUS_REJECTED ? 'text-bg-danger' : 'text-bg-warning') }}">{{ $payment->status }}</span>
+                            <span class="badge {{ $payment->status === \App\Models\Payment::STATUS_ACCEPTED ? 'text-bg-success' : ($payment->status === \App\Models\Payment::STATUS_REJECTED ? 'text-bg-danger' : 'text-bg-warning') }}">{{ \App\Support\StatusLabels::payment($payment->status) }}</span>
                             @if ($payment->status === \App\Models\Payment::STATUS_REJECTED && $payment->rejection_reason)<div class="small text-muted">{{ $payment->rejection_reason }}</div>@endif
                             @if ($payment->verified_at)<div class="small text-muted">{{ $payment->verified_at->format('d/m/Y H:i') }}</div>@endif
                         </td>

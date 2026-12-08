@@ -90,7 +90,7 @@
     @if ($verifyPayments->isEmpty())<p class="text-muted small mb-0">Tidak ada.</p>@else
         <div class="table-responsive"><table class="table table-sm kost-table mb-0"><thead><tr><th>Penghuni</th><th>Nominal</th><th>Metode</th><th></th></tr></thead><tbody>
             @foreach ($verifyPayments as $p)
-                <tr><td>{{ $p->user?->name }}</td><td>Rp {{ number_format((float) $p->amount, 0, ',', '.') }}</td><td>{{ $p->method }}</td>
+                <tr><td>{{ $p->user?->name }}</td><td>Rp {{ number_format((float) $p->amount, 0, ',', '.') }}</td><td>{{ \App\Support\StatusLabels::paymentMethod($p->method) }}</td>
                     <td><a href="{{ route('admin.pembayaran.index') }}" class="btn btn-sm btn-outline-secondary">Verifikasi</a></td></tr>
             @endforeach
         </tbody></table></div>
@@ -102,7 +102,7 @@
     @if ($openComplaints->isEmpty())<p class="text-muted small mb-0">Tidak ada.</p>@else
         <div class="table-responsive"><table class="table table-sm kost-table mb-0"><thead><tr><th>Judul</th><th>Kamar</th><th>Status</th><th></th></tr></thead><tbody>
             @foreach ($openComplaints as $c)
-                <tr><td>{{ $c->title }}</td><td>{{ $c->room?->number }}</td><td><span class="badge text-bg-secondary">{{ $c->status }}</span></td>
+                <tr><td>{{ $c->title }}</td><td>{{ $c->room?->number }}</td><td><span class="badge text-bg-secondary">{{ \App\Support\StatusLabels::complaint($c->status) }}</span></td>
                     <td><a href="{{ route('admin.keluhan.show', $c) }}" class="btn btn-sm btn-outline-secondary">Tangani</a></td></tr>
             @endforeach
         </tbody></table></div>

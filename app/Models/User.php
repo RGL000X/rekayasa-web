@@ -4,12 +4,22 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
     use HasFactory, Notifiable;
+
+    /** Calon penghuni. */
+    public const ROLE_PROSPECTIVE = 'prospective';
+
+    /** Penghuni. */
+    public const ROLE_TENANT = 'tenant';
+
+    /** Admin/pemilik kost. */
+    public const ROLE_ADMIN = 'admin';
 
     /**
      * The attributes that are mass assignable.
@@ -20,6 +30,10 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        // 'role' TIDAK mass-assignable; hanya `forceFill` oleh kode tepercaya / admin (changeRole). Mencegah eskalasi peran.
+        'whatsapp',
+        'origin_address',
+        'id_card_path',
     ];
 
     /**
@@ -30,6 +44,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'id_card_path',
     ];
 
     /**
@@ -43,5 +58,40 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === self::ROLE_ADMIN;
+    }
+
+    public function isTenant(): bool
+    {
+        return $this->role === self::ROLE_TENANT;
+    }
+
+    public function isProspective(): bool
+    {
+        return $this->role === self::ROLE_PROSPECTIVE;
+    }
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
+
+    public function residents(): HasMany
+    {
+        return $this->hasMany(Resident::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function complaints(): HasMany
+    {
+        return $this->hasMany(Complaint::class);
     }
 }

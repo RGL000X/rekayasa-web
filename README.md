@@ -1,66 +1,129 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# eM-Kost — Kost Rancang
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistem informasi pengelolaan **Kost Rancang** berbasis **Laravel 11 / PHP 8.2** + **Bootstrap 5**. Produk ini **eM-Kost**; nama kost **Kost Rancang**. (Dokumen produk asal berbahasa Indonesia di `agent/prd.md`, `agent/design.md`, `agent/task-instruction.md`; checklist `.agents/tasklist.md`.)
 
-## About Laravel
+> Status: implementasi **Must** inti eM-Kost sedang dibangun secara bertahap. Lihat **"Batas fitur yang belum diimplementasi"** di bawah. Bukan aplikasi inventaris lama (inventaris `products/stocks/transactions` telah dihapus).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur (terimplementasi)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Publik/D.1–D.2:** beranda `/`, katalog `/kamar`, detail `/kamar/{id}`, `/fasilitas`, `/lokasi`; navbar; data tersimpan; `Rp`/tanggal lokal.
+- **Akun/C.1–C.2:** registrasi (nama,email,WhatsApp,alamat,password,**KTP privat**), login, logout, reset password (email token); **peran `prospective`/`tenant`/`admin`**; otorisasi `auth`+`guest`+`role`+**Policy**+`Gate::before`; CSRF; mass-assignment ketat; rate-limit login; file privat.
+- **Booking/E.1–E.3:** pengajuan `/kamar/{id}/booking`; **cek bentrok `[start,end)`**; masa minimal 1 bulan; admin **approve/reject** transaksional + anti-ganda + re-cek; **konflik pending auto-ditolak**; `booking_events`; **penghuni `resident` + room↔user konsisten**; admin `/admin/penghuni`.
+- **Tagihan/Pembayaran/F.1–F.4:** `invoices` bulanan dari tanggal mulai, **sewa kamar saja**, **jatuh tempo H+5**, tidak duplikat; `kost:generate-invoices`; konfirmasi **transfer + tunai**, bukti privat; admin **verifikasi**; riwayat; status.
+- **Keluhan/G.1:** penghuni + admin; **Diajukan→Diproses→Selesai** ketat; riwayat; `complaint_events`.
+- **Notifikasi/G.2:** **in-app** (Laravel `notifications`); event; **`kost:remind-due-payments` H-3/H-1/overdue**, tidak duplikat; `/notifications`.
+- **Dashboard/H.1–H.3 + Laporan/H.4:** calon penghuni, penghuni, admin/pemilik; KPI; **laporan keuangan bulanan** filter periode; diterima/tertunggak konsisten; sidebar Bootstrap.
+- **Keamanan/I.1–I.4:** audit; test inti lintas peran; a11y; dokumentasi.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Kebutuhan sistem
 
-## Learning Laravel
+- **PHP 8.2+** (Laravel 11), **Composer**, **MySQL 8+/MariaDB** (XAMPP lokal; PRD menyebut MySQL; **SQLite untuk test**; lingkungan produksi MySQL).
+- **Node 18+ + npm** (Vite + **Bootstrap 5**).
+- **Ekstensi PHP:** pdo_mysql, pdo_sqlite, mbstring, openssl, tokenizer, json, ctype, **fileinfo**, dom, xml, curl. **Opsional `intl`** (untuk penamaan lokal; kode memakai `format()`/`number_format` agar bisa tanpa intl); **`GD`** hanya dibutuhkan sebagian alat test gambar (tidak diperlukan app; test memakai PNG valid + `fileinfo`). 
+- **Mail:** `MAIL_MAILER` (lokal `log`; produksi konfigurasi SMTP — **tidak menganggap kanal eksternal** untuk notifikasi; notifikasi in-app). 
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Setup lokal (XAMPP / Windows)
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+```bash
+# 1. Kode
+git clone <repo> && cd <repo>
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+# 2. Dependensi
+composer install
+npm install
 
-## Laravel Sponsors
+# 3. Environment — JANGAN overwrite .env yang sudah ada; salin hanya bila perlu
+cp .env.example .env        # JANGAN `cp .env.example .env` menimpa .env yang sudah ada!
+php artisan key:generate    # hanya jika APP_KEY kosong
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+# 4. Database (lokal MySQL `rekayasa-web`; JANGAN menghapus data; backup dulu)
+#    Buat DB kosong `rekayasa-web`, set DB_* di .env (JANGAN overwrite .env dengan .env.example).
+php artisan migrate         # migration aman, tidak menghapus data lama; JANGAN menjalankan test migration terhadap MySQL lokal
 
-### Premium Partners
+# 5. Demo (OPSIONAL; data fiktif; JANGAN di produksi)
+php artisan db:seed         # lihat "Akun demo"
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+# 6. Storage symlink (foto kamar publik) — KTP & bukti bayar TETAP privat
+php artisan storage:link    # hanya `storage/app/public` disalurkan
 
-## Contributing
+# 7. Frontend
+npm run build               # produksi; `public/build` (gitignored); `npm run dev` saat editing
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+**Penting `.env`:** JANGAN overwrite `.env`; **`.env` gitignored**; `DB_CONNECTION=mysql`, `DB_DATABASE=rekayasa-web`; produksi `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `LOG_*`; **HTTPS**. `.env.example` default SQLite **bukan** menimpa `.env`. 
 
-## Code of Conduct
+## Migrasi
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+- `php artisan migrate` — migration **non-destruktif**; **tidak ada drop data**; **`restrictOnDelete`** riwayat; append-only event; urutan domain (users→buildings→facilities→rooms→...→notifications).
+- **`php artisan migrate:fresh --seed`** hanya di **DB test/dev kosong terisolasi**, **JANGAN** terhadap `rekayasa-web`/produksi/data pengguna.
+- eM-Kost = migration repo fresh; skema lokal batch-2 tidak dipakai.
 
-## Security Vulnerabilities
+## Test
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+php artisan test                 # suite penuh; SQLite :memory: (phpunit.xml); isolated RefreshDatabase
+php artisan test tests/Feature/EmKostCoreFlowTest.php
+vendor\bin\pint --test           # format check (Windows); `vendor/bin/pint --test`
+npm run build
+```
 
-## License
+- **DB test SQLite `:memory:`** (`phpunit.xml`); **tidak menjalankan test migration terhadap MySQL lokal `rekayasa-web`.**
+- Baseline lama `/`→404 kini lulus. **Tidak ada kegagalan baseline.** Tidak ada JS tests/CI.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Scheduler (operasional)
+
+Jalankan cron/scheduler Laravel (`php artisan schedule:run` setiap menit):
+
+```bash
+# cron produksi, tiap menit:
+* * * * * cd /path-to-app && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Jadwal terdaftar (`routes/console.php`, `daily`):
+- **`kost:generate-invoices`** — generate tagihan bulanan penghuni aktif; **tidak duplikat**. Manual: `php artisan kost:generate-invoices [--date=YYYY-MM-DD]`.
+- **`kost:remind-due-payments`** — pengingat in-app **H-3/H-1/terlambat**; **tidak duplikat**. Manual: `php artisan kost:remind-due-payments [--date=YYYY-MM-DD]`.
+
+> **Tidak menganggap kanal eksternal.** `MAIL_MAILER=log` lokal; email reset akun memakai mailer Laravel. **Notifikasi eM-Kost in-app.** **Failure logging**; cek periodik. 
+
+## Akun demo
+
+Dari `php artisan db:seed` (**`EmKostDemoSeeder` + `DatabaseSeeder`; data fiktif; JANGAN produksi; password hanya demo**):
+
+| Email | Password | Peran |
+|---|---|---|
+| `admin@kostrancang.test` | `password` | admin/pemilik |
+| `penghuni@kostrancang.test` | `password` | penghuni |
+| `test@example.com` | `password` | calon penghuni |
+
+Data demo: Kost Rancang, kamar A01/A02/B01/B02, fasilitas, resident, invoice, keluhan. **Tidak ada data pribadi nyata; KTP/bukti bayar tidak di-seed.** Ganti password & hapus akun demo di produksi.
+
+## Keamanan & privasi (ringkas; I.1)
+
+`auth`/`guest`,`role`,`Gate`,**Policy**; **`role` tidak mass-assignable**; `password` hashed+hidden; `id_card_path` hidden; **CSRF**; validasi + file type/size; **KTP & bukti bayar disk privat** `storage/app`, **bukan `public`**, akses berotorisasi, anti path-traversal; **tidak ada kebocoran antarperan**; **tidak mencatat kredensial/KTP/bukti ke log**; **`.env` tidak diubah**; produksi `APP_DEBUG=false`,HTTPS,`storage:link` hanya `storage/app/public`. 
+
+## Backup & restore
+
+- **Backup DB** sebelum migration/deploy & berkala: `mysqldump -u <user> -p <db> > backup-$(date +%F).sql`. 
+- **Backup `storage/app`** (privat KTP/bukti + `storage/app/public` foto). 
+- **Backup `.env`.** 
+- **Restore test** ke DB terisolasi; verifikasi; **jangan restore menimpa produksi tanpa backup + persetujuan.** 
+- Contoh backup inventaris yang diganti disimpan di temp sebelum penghapusan (lihat tasklist).
+
+## Deploy / Docker
+
+- **`Dockerfile` di root** (PHP-FPM + extension + Node build + `php artisan migrate` opsional + `php artisan storage:link` + `php artisan schedule`; **JANGAN** hardcode secret; injeksi env; **JANGAN overwrite `.env`**; `APP_DEBUG=false`). 
+- Build asset `npm run build`; serve `public/`; `storage` + `bootstrap/cache` writable; cron scheduler.
+
+## Batas fitur yang belum diimplementasi
+
+- **Tidak ada payment gateway/VA/e-wallet** (PRD Could; **keputusan terpisah**); **pembayaran manual** transfer/tunai + verifikasi. 
+- **Notifikasi hanya in-app**; **tidak ada email/WhatsApp eksternal** untuk notifikasi eM-Kost (reset password memakai email mailer Laravel). 
+- **Rekening tujuan bank** belum ada di skema; diberikan pemilik/admin; **partial payment belum ditetapkan**; **tidak ada denda otomatis**; token listrik self-paid. 
+- **Rekening/profil update pengguna self-service** belum ada; **perubahan peran `changeRole`** admin; **keamanan tambahan produksi** perlu konfigurasi. 
+- **KF-11 laporan + notifikasi** in-app tersedia sebagian (`?notify=1`); **kanal eksternal tidak.** 
+- Inventaris lama dihapus (bukan eM-Kost). 
+- **I.4 docs**; manual a11y/mobile browser tidak dijalankan; `npm audit` 2 vuln node_modules tak ditangani. 
+
+## Lisensi
+
+Aplikasi ini dikembangkan sebagai proyek **eM-Kost**. (Kerangka Laravel berlisensi MIT.)

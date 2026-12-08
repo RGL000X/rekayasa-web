@@ -1,269 +1,179 @@
-:root {
-    --primary: #2563eb;
-    --primary-dark: #1d4ed8;
-    --text: #1f2937;
-    --muted: #6b7280;
-    --border: #e5e7eb;
-    --surface: #ffffff;
-    --background: #f3f4f6;
-    --success: #16a34a;
-    --success-dark: #15803d;
-    --danger: #dc2626;
+/* Bootstrap 5 dulu, lalu design system eM-Kost (Navy Blue). Tidak menimpa komponen Bootstrap. */
+@import 'bootstrap/dist/css/bootstrap.css';
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+
+/* =====================================================================
+   eM-Kost Navy Blue design system — CSS variables (Light + Dark systematic)
+   ===================================================================== */
+:root,
+[data-bs-theme='light'] {
+    /* Navy Blue identitas */
+    --kost-navy: #144272;
+    --kost-navy-hover: #0e3358;
+    --kost-navy-soft: #e7eff7;
+
+    /* permukaan & teks */
+    --kost-bg: #f4f6f9;            /* off-white / light gray */
+    --kost-surface: #ffffff;
+    --kost-surface-2: #f8fafc;
+    --kost-text: #1e293b;          /* dark slate */
+    --kost-muted: #64748b;         /* gray */
+    --kost-border: #e2e8f0;        /* subtle neutral */
+    --kost-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 1px 3px rgb(15 23 42 / 6%);
+    --kost-radius: 0.625rem;
+
+    /* status subtle + accessible */
+    --kost-success: #15803d;
+    --kost-success-bg: #dcfce7;
+    --kost-warning: #b45309;
+    --kost-warning-bg: #fef3c7;
+    --kost-danger: #b91c1c;
+    --kost-danger-bg: #fee2e2;
+    --kost-info: #1d4ed8;
+    --kost-info-bg: #dbeafe;
+
+    /* map ke Bootstrap */
+    --bs-primary: #144272;
+    --bs-primary-rgb: 20, 66, 114;
+    --bs-link-color: #144272;
+    --bs-link-hover-color: #0e3358;
+    --bs-link-color-rgb: 20, 66, 114;
+    --bs-border-radius: 0.625rem;
+    --bs-border-radius-sm: 0.4rem;
+    --bs-border-radius-lg: 0.8rem;
 }
 
-* {
-    box-sizing: border-box;
+[data-bs-theme='dark'] {
+    /* dark navy/slate, bukan hitam pekat */
+    --kost-navy: #4f8fd1;
+    --kost-navy-hover: #6aa6e0;
+    --kost-navy-soft: #1b2a3a;
+
+    --kost-bg: #0f1722;            /* deep navy/slate */
+    --kost-surface: #172233;
+    --kost-surface-2: #1e2c3f;
+    --kost-text: #e6edf3;          /* off-white */
+    --kost-muted: #9fb0c3;         /* accessible gray */
+    --kost-border: #2a3a4f;
+    --kost-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 1px 3px rgb(0 0 0 / 40%);
+
+    /* status distinguishable di dark */
+    --kost-success: #4ade80;
+    --kost-success-bg: #14331f;
+    --kost-warning: #fbbf24;
+    --kost-warning-bg: #3a2e10;
+    --kost-danger: #f87171;
+    --kost-danger-bg: #3a1a1a;
+    --kost-info: #60a5fa;
+    --kost-info-bg: #14233a;
+
+    /* Bootstrap dark tokens */
+    --bs-primary: #4f8fd1;
+    --bs-primary-rgb: 79, 143, 209;
+    --bs-link-color: #6aa6e0;
+    --bs-link-hover-color: #8fbdec;
+    --bs-body-bg: #0f1722;
+    --bs-body-color: #e6edf3;
+    --bs-border-color: #2a3a4f;
+    --bs-tertiary-bg: #1e2c3f;
+    --bs-secondary-bg: #172233;
+    --bs-emphasis-color: #e6edf3;
 }
 
+/* ---------- base ---------- */
 body {
-    margin: 0;
-    min-height: 100vh;
-    background: var(--background);
-    color: var(--text);
-    font-family: Arial, Helvetica, sans-serif;
+    background: var(--kost-bg);
+    color: var(--kost-text);
+    -webkit-font-smoothing: antialiased;
 }
 
-.site-header {
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    box-shadow: 0 1px 4px rgb(15 23 42 / 6%);
+a { text-decoration: none; }
+a:hover { text-decoration: none; }
+
+/* ---------- reusable components (kost-*) ---------- */
+.kost-card {
+    background: var(--kost-surface);
+    border: 1px solid var(--kost-border);
+    border-radius: var(--kost-radius);
+    box-shadow: var(--kost-shadow);
 }
 
-.header-inner {
-    max-width: 1100px;
-    height: 72px;
-    margin: 0 auto;
-    padding: 0 24px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+.kost-kpi-card {
+    background: var(--kost-surface);
+    border: 1px solid var(--kost-border);
+    border-radius: var(--kost-radius);
+    box-shadow: var(--kost-shadow);
+    padding: 1rem 1.125rem;
+    height: 100%;
+}
+.kost-kpi-card .kost-kpi-value { font-size: 1.6rem; font-weight: 700; line-height: 1.1; color: var(--kost-text); }
+.kost-kpi-card .kost-kpi-label { color: var(--kost-muted); font-size: 0.8rem; }
+
+.kost-page-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1.25rem; }
+.kost-page-title { font-size: 1.4rem; font-weight: 700; margin: 0; color: var(--kost-text); }
+
+/* sidebar */
+.kost-sidebar {
+    background: var(--kost-surface);
+    border-right: 1px solid var(--kost-border);
+    border-radius: var(--kost-radius);
+    box-shadow: var(--kost-shadow);
+    padding: 0.75rem;
+    min-height: 100%;
+}
+.kost-sidebar .kost-brand { font-weight: 700; color: var(--kost-navy); padding: 0.5rem 0.75rem 1rem; display: block; }
+.kost-sidebar .kost-nav-link {
+    display: flex; align-items: center; gap: 0.6rem;
+    padding: 0.55rem 0.75rem; border-radius: 0.5rem;
+    color: var(--kost-muted); font-weight: 500; margin-bottom: 0.15rem;
+}
+.kost-sidebar .kost-nav-link:hover { background: var(--kost-navy-soft); color: var(--kost-navy); }
+.kost-sidebar .kost-nav-link.active { background: var(--kost-navy-soft); color: var(--kost-navy); font-weight: 600; }
+.kost-sidebar .kost-nav-section { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--kost-muted); padding: 0.75rem 0.75rem 0.25rem; }
+
+/* compact top bar */
+.kost-topbar {
+    background: var(--kost-surface);
+    border: 1px solid var(--kost-border);
+    border-radius: var(--kost-radius);
+    box-shadow: var(--kost-shadow);
+    padding: 0.5rem 0.9rem;
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+    margin-bottom: 1.25rem;
 }
 
-.brand {
-    color: var(--text);
-    font-size: 20px;
-    font-weight: 700;
-    text-decoration: none;
-}
+/* status badge nuansa */
+.kost-badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+.kost-badge-success { background: var(--kost-success-bg); color: var(--kost-success); }
+.kost-badge-warning { background: var(--kost-warning-bg); color: var(--kost-warning); }
+.kost-badge-danger { background: var(--kost-danger-bg); color: var(--kost-danger); }
+.kost-badge-info { background: var(--kost-info-bg); color: var(--kost-info); }
+.kost-badge-neutral { background: var(--kost-surface-2); color: var(--kost-muted); border: 1px solid var(--kost-border); }
 
-.main-nav {
-    display: flex;
-    gap: 8px;
-}
+/* tables */
+.kost-table thead th { background: var(--kost-surface-2); color: var(--kost-muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; border-bottom: 1px solid var(--kost-border); }
+.kost-table td { vertical-align: middle; }
 
-.main-nav a {
-    padding: 9px 12px;
-    border-radius: 8px;
-    color: var(--muted);
-    font-weight: 600;
-    text-decoration: none;
-}
+/* theme toggle */
+.kost-theme-toggle { border: 1px solid var(--kost-border); background: var(--kost-surface); color: var(--kost-text); border-radius: 999px; padding: 0.35rem 0.6rem; line-height: 1; }
+.kost-theme-toggle:hover { background: var(--kost-navy-soft); }
 
-.main-nav a:hover,
-.main-nav a.active {
-    background: #eff6ff;
-    color: var(--primary);
-}
+/* forms minor */
+.form-label { font-weight: 500; color: var(--kost-text); }
+.invalid-feedback { font-size: 0.8rem; }
 
-.container {
-    max-width: 1100px;
-    margin: 32px auto;
-    padding: 28px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    box-shadow: 0 8px 24px rgb(15 23 42 / 7%);
-}
+/* icons sizing */
+.kost-icon { vertical-align: -0.125em; }
 
-h1 {
-    margin: 0 0 20px;
-    font-size: 26px;
-}
+/* navbar navy */
+.kost-navbar { background: var(--kost-surface); border-bottom: 1px solid var(--kost-border); }
+.kost-navbar .navbar-brand { color: var(--kost-navy); font-weight: 700; }
+.kost-navbar .nav-link { color: var(--kost-muted); }
+.kost-navbar .nav-link:hover, .kost-navbar .nav-link.active { color: var(--kost-navy); }
+.kost-navbar .navbar-toggler { border-color: var(--kost-border); }
+[data-bs-theme='dark'] .kost-navbar .navbar-toggler-icon { filter: invert(1); }
 
-a {
-    color: var(--primary);
-}
-
-.container > a,
-form > button,
-button,
-.btn {
-    display: inline-block;
-    padding: 9px 14px;
-    border: 0;
-    border-radius: 7px;
-    background: var(--primary);
-    color: #fff;
-    font-weight: 600;
-    line-height: 1.2;
-    text-decoration: none;
-    cursor: pointer;
-}
-
-.container > a:hover,
-form > button:hover,
-button:hover,
-.btn:hover {
-    background: var(--primary-dark);
-}
-
-table {
-    width: 100%;
-    margin-top: 20px;
-    border-collapse: collapse;
-    border: 1px solid var(--border);
-}
-
-th,
-td {
-    padding: 12px 14px;
-    border-bottom: 1px solid var(--border);
-    text-align: left;
-}
-
-th {
-    background: #f9fafb;
-    color: var(--muted);
-    font-size: 13px;
-    text-transform: uppercase;
-}
-
-tr:last-child td {
-    border-bottom: 0;
-}
-
-td:last-child {
-    white-space: nowrap;
-}
-
-td:last-child > a {
-    display: inline-block;
-    padding: 7px 10px;
-    border-radius: 7px;
-    background: var(--success);
-    color: #fff;
-    font-size: 13px;
-    font-weight: 600;
-    text-decoration: none;
-}
-
-td:last-child > a:hover {
-    background: var(--success-dark);
-}
-
-td form {
-    display: inline-block;
-    margin-left: 6px;
-}
-
-td form button {
-    padding: 7px 10px;
-    background: var(--danger);
-    font-size: 13px;
-}
-
-td form button:hover {
-    background: #b91c1c;
-}
-
-form {
-    max-width: 600px;
-}
-
-input,
-textarea,
-select {
-    width: 100%;
-    margin: 6px 0 16px;
-    padding: 10px 12px;
-    border: 1px solid #d1d5db;
-    border-radius: 7px;
-    background: #fff;
-    color: var(--text);
-    font: inherit;
-}
-
-input:focus,
-textarea:focus,
-select:focus {
-    outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgb(37 99 235 / 12%);
-}
-
-textarea {
-    min-height: 110px;
-    resize: vertical;
-}
-
-@media (max-width: 760px) {
-    .header-inner {
-        height: auto;
-        padding-top: 14px;
-        padding-bottom: 14px;
-        align-items: flex-start;
-        gap: 12px;
-        flex-direction: column;
-    }
-
-    .main-nav {
-        width: 100%;
-        flex-wrap: wrap;
-    }
-
-    .container {
-        margin: 16px;
-        padding: 20px;
-        overflow-x: auto;
-    }
-
-    table {
-        min-width: 560px;
-    }
-
-    th,
-    td {
-        padding: 10px 12px;
-    }
-
-    h1 {
-        font-size: 22px;
-    }
-
-    input,
-    textarea,
-    select,
-    form > button {
-        width: 100%;
-    }
-}
-
-@media (max-width: 480px) {
-    .header-inner,
-    .container {
-        padding-left: 14px;
-        padding-right: 14px;
-    }
-
-    .main-nav {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 6px;
-    }
-
-    .main-nav a {
-        padding: 8px 6px;
-        text-align: center;
-    }
-
-    .container {
-        margin: 10px;
-        padding: 14px;
-        border-radius: 9px;
-    }
-
-    td:last-child > a,
-    td form button {
-        padding: 8px 9px;
-    }
+/* responsive */
+@media (max-width: 991.98px) {
+    .kost-sidebar { margin-bottom: 1rem; }
 }

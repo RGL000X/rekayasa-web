@@ -19,7 +19,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
-    <div class="container-fluid">
+    <div class="container-fluid tenant-shell">
         <div class="row">
             {{-- Sidebar penghuni responsif + offcanvas mobile --}}
             <aside class="col-12 col-lg-3 col-xl-2 p-3 p-lg-3">
@@ -77,32 +77,8 @@
                         </ol>
                     </nav>
                     <div class="d-flex align-items-center gap-2">
-                        <a class="nav-link position-relative px-2" href="{{ route('notifications.index') }}" aria-label="Notifikasi">
-                            <i class="bi bi-bell kost-icon" aria-hidden="true"></i>
-                            @if (auth()->user()->unreadNotifications()->count() > 0)
-                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                                    {{ auth()->user()->unreadNotifications()->count() }}<span class="visually-hidden">notifikasi belum dibaca</span>
-                                </span>
-                            @endif
-                        </a>
+                        <x-profile-menu />
                         <x-theme-toggle />
-                        <div class="dropdown">
-                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle d-flex align-items-center gap-2" type="button"
-                                data-bs-toggle="dropdown" aria-expanded="false" aria-label="Profil pengguna">
-                                <i class="bi bi-person-circle kost-icon" aria-hidden="true"></i>
-                                <span class="d-none d-sm-inline">{{ auth()->user()->name }}</span>
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-end">
-                                <li><span class="dropdown-item-text small text-muted">{{ auth()->user()->email }}<br>peran: {{ \App\Support\StatusLabels::role(auth()->user()->role) }}</span></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li>
-                                    <form method="POST" action="{{ route('logout') }}" class="px-3 py-1">
-                                        @csrf
-                                        <button type="submit" class="btn btn-outline-secondary btn-sm w-100"><i class="bi bi-box-arrow-right kost-icon" aria-hidden="true"></i> Keluar</button>
-                                    </form>
-                                </li>
-                            </ul>
-                        </div>
                     </div>
                 </div>
 

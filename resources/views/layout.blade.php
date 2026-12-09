@@ -33,7 +33,6 @@
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                     <li class="nav-item"><a class="nav-link" href="{{ route('home') }}">Beranda</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('kamar.index') }}">Kamar</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ route('facilities') }}">Fasilitas</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('location') }}">Lokasi</a></li>
                 </ul>
                 <ul class="navbar-nav mb-2 mb-lg-0 align-items-center">
@@ -44,26 +43,11 @@
                             <li class="nav-item"><a class="nav-link" href="{{ route('tenant.payments') }}">Pembayaran</a></li>
                             <li class="nav-item"><a class="nav-link" href="{{ route('tenant.riwayat') }}">Riwayat transaksi</a></li>
                             <li class="nav-item"><a class="nav-link" href="{{ route('tenant.keluhan.index') }}">Keluhan</a></li>
-                            <li class="nav-item"><a class="nav-link" href="{{ route('notifications.index') }}">Notifikasi</a></li>
                         @else
                             <li class="nav-item"><a class="nav-link" href="{{ route('dashboard') }}">Dashboard</a></li>
                         @endif
-                        <li class="nav-item position-relative">
-                            <a class="nav-link" href="{{ route('notifications.index') }}" aria-label="Notifikasi">
-                                <i class="bi bi-bell kost-icon" aria-hidden="true"></i>
-                                @if (auth()->user()->unreadNotifications()->count() > 0)
-                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                                        {{ auth()->user()->unreadNotifications()->count() }}
-                                        <span class="visually-hidden">notifikasi belum dibaca</span>
-                                    </span>
-                                @endif
-                            </a>
-                        </li>
                         <li class="nav-item">
-                            <form method="POST" action="{{ route('logout') }}" class="d-inline">
-                                @csrf
-                                <button type="submit" class="btn btn-link nav-link">Keluar</button>
-                            </form>
+                            <x-profile-menu />
                         </li>
                     @else
                         <li class="nav-item"><a class="nav-link" href="{{ route('login') }}">Masuk</a></li>
@@ -85,7 +69,7 @@
 
     <footer class="border-top py-4 mt-5">
         <div class="container text-muted small">
-            <strong>Kost Rancang</strong> — eM-Kost. Informasi kamar, fasilitas, dan lokasi.
+            <strong>Kost Rancang</strong> — eM-Kost. Informasi kamar dan lokasi.
         </div>
     </footer>
 </body>

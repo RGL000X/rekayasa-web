@@ -37,13 +37,10 @@
                         </div>
                         <p class="text-muted small mb-1">{{ $room->building?->name }} · Lantai {{ $room->floor }}</p>
                         <p class="text-muted small mb-2">Ukuran {{ $room->size }}</p>
-                        @if ($room->facilities->isNotEmpty())
-                            <p class="small mb-2">
-                                @foreach ($room->facilities->take(4) as $facility)
-                                    <span class="badge text-bg-light border me-1 mb-1">{{ $facility->name }}</span>
-                                @endforeach
-                            </p>
-                        @endif
+                        <p class="small mb-2">
+                            <span class="badge text-bg-light border me-1 mb-1">Kamar Mandi Pribadi</span>
+                            <span class="badge text-bg-light border me-1 mb-1">WiFi Pribadi</span>
+                        </p>
                         <div class="fw-semibold mb-2">
                             Rp {{ number_format((float) $room->monthly_rent, 0, ',', '.') }}<span class="text-muted fw-normal small">/bulan</span>
                         </div>

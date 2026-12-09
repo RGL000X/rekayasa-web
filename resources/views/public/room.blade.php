@@ -49,9 +49,9 @@
             <table class="table table-sm mb-3">
                 <tbody>
                     <tr><th scope="row" class="fw-normal">Harga sewa</th><td class="text-end">Rp {{ number_format($rent, 0, ',', '.') }}/bulan</td></tr>
-                    {{-- Tidak ada iuran air (keputusan A.2); token listrik self-paid. --}}
+                    {{-- Komponen biaya hanya sewa kamar; listrik, kompor, dan mesin cuci tidak ditangung kost. --}}
                     <tr><th scope="row" class="fw-normal">Komponen biaya</th><td class="text-end">Sewa kamar saja</td></tr>
-                    <tr><th scope="row" class="fw-normal">Token listrik</th><td class="text-end">Dibayar sendiri</td></tr>
+                    <tr><th scope="row" class="fw-normal">Listrik</th><td class="text-end">Tidak ditangung kost</td></tr>
                     <tr><th scope="row" class="fw-normal">Total</th><td class="text-end fw-semibold">Rp {{ number_format($rent, 0, ',', '.') }}/bulan</td></tr>
                     <tr><th scope="row" class="fw-normal">Tanggal tersedia</th><td class="text-end">
                         {{ $room->available_at ? $room->available_at->format('d/m/Y') : '—' }}
@@ -77,16 +77,12 @@
 {{-- Ketentuan --}}
 <section class="py-4" aria-labelledby="ketentuan-title">
     <h2 id="ketentuan-title" class="h5">Ketentuan</h2>
-    @if ($room->terms)
-        <p class="text-muted">{{ $room->terms }}</p>
-    @else
-        <ul class="text-muted small mb-0">
-            <li>Sewa bulanan, masa minimal 1 bulan, default 1 bulan, bisa diperpanjang.</li>
-            <li>Tagihan per periode sewa; jatuh tempo H+5; siklus dari tanggal mulai sewa.</li>
-            <li>Sewa kamar saja; token listrik & kebutuhan lain dibayar sendiri.</li>
-            <li>Pembayaran manual (transfer/tunai); verifikasi pemilik; tanpa denda otomatis.</li>
-        </ul>
-    @endif
+    <ul class="text-muted small mb-0">
+        <li>Sewa bulanan, masa minimal 1 bulan, default 1 bulan, bisa diperpanjang.</li>
+        <li>Tagihan per periode sewa; jatuh tempo H+5; siklus dari tanggal mulai sewa.</li>
+        <li>Sewa kamar saja; listrik, kompor, dan mesin cuci tidak ditangung kost.</li>
+        <li>Pembayaran manual (transfer/tunai); verifikasi pemilik; tanpa denda otomatis.</li>
+    </ul>
 </section>
 
 {{-- Deskripsi --}}
@@ -97,18 +93,19 @@
 </section>
 @endif
 
-{{-- Fasilitas kamar --}}
+{{-- Fasilitas kamar + informasi kost --}}
 <section class="py-4" aria-labelledby="fasilitas-title">
     <h2 id="fasilitas-title" class="h5">Fasilitas kamar</h2>
-    @if ($room->facilities->isEmpty())
-        <p class="text-muted">Tidak ada data fasilitas kamar.</p>
-    @else
-        <ul class="list-group">
-            @foreach ($room->facilities as $facility)
-                <li class="list-group-item">{{ $facility->name }}@if ($facility->description) <span class="text-muted small"> — {{ $facility->description }}</span>@endif</li>
-            @endforeach
-        </ul>
-    @endif
+    <ul class="list-group">
+        <li class="list-group-item">Kamar Mandi Pribadi</li>
+        <li class="list-group-item">WiFi Pribadi</li>
+    </ul>
+    <div class="alert alert-info mt-3 mb-0" role="note">
+        <strong>Informasi kamar</strong>
+        <p class="mb-1">Setiap kamar memiliki kamar mandi dan WiFi sendiri.</p>
+        <p class="mb-1">Kost tidak menangung listrik, kompor, dan mesin cuci.</p>
+        <p class="mb-0">Selain ketiga itu, penghuni menyediakan barang keperluan sendiri.</p>
+    </div>
 </section>
 
 {{-- Lokasi --}}

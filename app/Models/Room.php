@@ -31,7 +31,6 @@ class Room extends Model
         'available_at',
         'description',
         'photo',
-        'terms',
     ];
 
     protected function casts(): array

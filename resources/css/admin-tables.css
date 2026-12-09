@@ -1,0 +1,298 @@
+/* Modern SaaS data tables — shared by Admin Penghuni / Pemesanan / Kamar / Keluhan */
+
+.table th,
+.table td,
+.kost-table th,
+.kost-table td,
+.table-responsive table th,
+.table-responsive table td { text-align: center; vertical-align: middle; }
+
+.admin-table-card,
+.admin-data-table-wrap {
+    background: var(--kost-surface);
+    border: 1px solid var(--kost-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--kost-shadow);
+}
+.admin-data-table-wrap { overflow-x: hidden; overflow-y: visible; }
+.admin-data-table-wrap::-webkit-scrollbar { height: 8px; }
+.admin-data-table-wrap::-webkit-scrollbar-thumb { background: var(--kost-border); border-radius: 999px; }
+
+.admin-data-table {
+    --admin-table-cell-padding-y: 0.82rem;
+    --admin-table-cell-padding-x: 0.9rem;
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 0;
+    color: var(--kost-text);
+    border-color: var(--kost-border);
+    background: var(--kost-surface);
+    font-size: 0.88rem;
+    line-height: 1.45;
+    table-layout: fixed;
+}
+.admin-data-table thead th {
+    padding: 0.72rem var(--admin-table-cell-padding-x);
+    background: var(--kost-surface-2);
+    color: var(--kost-muted);
+    border-top: 0;
+    border-bottom: 1px solid var(--kost-border);
+    border-left: 0;
+    border-right: 0;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.055em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    text-align: center;
+    vertical-align: middle;
+}
+.admin-data-table tbody td {
+    padding: var(--admin-table-cell-padding-y) var(--admin-table-cell-padding-x);
+    border-top: 0;
+    border-bottom: 1px solid var(--kost-border);
+    border-left: 0;
+    border-right: 0;
+    text-align: center;
+    vertical-align: middle;
+    background: var(--kost-surface);
+}
+.admin-data-table tbody tr:nth-child(even) td { background: var(--kost-surface-2); }
+.admin-data-table tbody tr:hover td { background: var(--kost-navy-soft); }
+.admin-data-table tbody tr:last-child td { border-bottom: 0; }
+.admin-data-table tbody tr[hidden] { display: none; }
+.admin-data-table .admin-actions-col { width: 4.5rem; text-align: center; }
+.admin-data-table .admin-number { text-align: center; font-variant-numeric: tabular-nums; }
+
+.admin-table-person { display: flex; align-items: center; justify-content: center; gap: 0.72rem; min-width: 0; }
+.admin-person-compact { min-width: 0; }
+.admin-table-person > div { min-width: 0; }
+.admin-table-name { color: var(--kost-text); font-weight: 600; overflow-wrap: anywhere; }
+.admin-table-link { color: var(--kost-navy); }
+.admin-table-link:hover { color: var(--kost-navy-hover); text-decoration: underline; }
+.admin-table-muted { color: var(--kost-muted); font-size: 0.78rem; line-height: 1.35; overflow-wrap: anywhere; margin-top: 0.12rem; }
+.admin-table-date { color: var(--kost-muted); font-size: 0.84rem; }
+.admin-table-email { max-width: 18rem; }
+.admin-complaint-title { min-width: 0; align-items: flex-start; }
+.admin-complaint-title .admin-avatar { margin-top: 0.1rem; }
+
+.admin-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: 50%;
+    background: var(--kost-navy-soft);
+    color: var(--kost-navy);
+    border: 1px solid var(--kost-border);
+    font-size: 0.82rem;
+    font-weight: 700;
+    overflow: hidden;
+    text-transform: uppercase;
+}
+.admin-avatar-image { object-fit: cover; background: var(--kost-surface); }
+.admin-avatar-room,
+.admin-avatar-complaint { border-radius: 9px; color: var(--kost-navy); }
+.admin-avatar-room i,
+.admin-avatar-complaint i { font-size: 1rem; }
+
+.admin-status-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    padding: 0.25rem 0.58rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-size: 0.74rem;
+    font-weight: 650;
+    line-height: 1.15;
+    white-space: nowrap;
+}
+.admin-status-success { color: var(--kost-success); background: var(--kost-success-bg); border-color: color-mix(in srgb, var(--kost-success) 22%, transparent); }
+.admin-status-info { color: var(--kost-info); background: var(--kost-info-bg); border-color: color-mix(in srgb, var(--kost-info) 20%, transparent); }
+.admin-status-warning { color: var(--kost-warning); background: var(--kost-warning-bg); border-color: color-mix(in srgb, var(--kost-warning) 24%, transparent); }
+.admin-status-danger { color: var(--kost-danger); background: var(--kost-danger-bg); border-color: color-mix(in srgb, var(--kost-danger) 22%, transparent); }
+.admin-status-neutral { color: var(--kost-muted); background: var(--kost-surface-2); border-color: var(--kost-border); }
+
+.admin-table-note { margin-top: 0.38rem; color: var(--kost-muted); font-size: 0.78rem; line-height: 1.4; overflow-wrap: anywhere; }
+.admin-table-details { max-width: 28rem; }
+.admin-table-details summary { cursor: pointer; color: var(--kost-navy); font-weight: 600; list-style-position: inside; }
+.admin-table-details > div { margin-top: 0.35rem; color: var(--kost-text); white-space: normal; }
+
+.admin-row-actions { position: static; }
+.admin-action-trigger {
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 1px solid var(--kost-border);
+    border-radius: 8px;
+    background: var(--kost-surface);
+    color: var(--kost-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.admin-action-trigger:hover,
+.admin-action-trigger:focus,
+.admin-action-trigger[aria-expanded='true'] { color: var(--kost-navy); background: var(--kost-navy-soft); border-color: var(--kost-navy); }
+.admin-action-menu { min-width: 12.5rem; padding: 0.4rem; border-radius: 10px; border-color: var(--kost-border); }
+.admin-action-menu .dropdown-item { border-radius: 7px; padding: 0.48rem 0.65rem; font-size: 0.86rem; }
+.admin-action-menu .dropdown-item.disabled { color: var(--kost-muted); }
+.admin-action-menu .dropdown-divider { border-color: var(--kost-border); margin: 0.35rem 0; }
+.admin-dropdown-form { margin: 0; }
+.admin-dropdown-action { background: transparent; border: 0; text-align: left; width: 100%; }
+.admin-dropdown-action.admin-action-success { color: var(--kost-success); }
+.admin-dropdown-action.admin-action-danger { color: var(--kost-danger); }
+.admin-dropdown-action.admin-action-danger:hover { background: var(--kost-danger-bg); color: var(--kost-danger); }
+.admin-dropdown-action.admin-action-success:hover { background: var(--kost-success-bg); color: var(--kost-success); }
+
+.admin-table-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(4.8rem, 1fr));
+    align-items: stretch;
+    justify-items: stretch;
+    gap: 0.32rem;
+    width: 100%;
+}
+.admin-table-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    min-height: 2.35rem;
+    margin: 0;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.8125rem;
+    line-height: 1.25;
+    text-align: center;
+    white-space: normal;
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+.admin-table-actions .btn i { margin-right: 0.25rem; flex: 0 0 auto; }
+.admin-inline-form { display: block; width: 100%; margin: 0; }
+.admin-table-actions form { width: 100%; max-width: 100%; margin: 0; }
+
+/* Dynamic toolbar — konsisten untuk semua tabel admin. */
+.admin-list-toolbar { background: var(--kost-surface); border-radius: 12px; }
+.admin-list-toolbar .form-control,
+.admin-list-toolbar .form-select,
+.admin-list-toolbar .input-group-text { border-radius: 8px; }
+.admin-list-toolbar .form-control { border-right: 1px solid var(--kost-border); }
+.admin-list-toolbar .input-group .form-control { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.admin-list-toolbar .input-group-text { background: var(--kost-surface); border-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.admin-status-filters { max-width: 100%; }
+.admin-status-filters .btn { border-radius: 999px; }
+.admin-status-filters .btn.active { box-shadow: 0 1px 2px rgb(15 23 42 / 8%); }
+
+.rooms-table,
+.bookings-table,
+.residents-table,
+.prospective-table,
+.complaints-table { width: 100%; min-width: 0; }
+
+@media (max-width: 991.98px) {
+    .admin-data-table { font-size: 0.85rem; }
+    .admin-table-person { min-width: 0; }
+}
+
+@media (max-width: 575.98px) {
+    .admin-data-table { --admin-table-cell-padding-y: 0.72rem; --admin-table-cell-padding-x: 0.72rem; }
+    .admin-table-person { gap: 0.55rem; }
+    .admin-avatar { width: 2.1rem; height: 2.1rem; }
+    .admin-table-name { font-size: 0.86rem; }
+    .admin-action-menu { min-width: min(14rem, calc(100vw - 2rem)); }
+}
+
+/* Shell header + sidebar stay available while page content scrolls (Admin + Penghuni + Dashboard). */
+@media (min-width: 992px) {
+    .admin-shell > .row > aside,
+    .tenant-shell > .row > aside {
+        position: sticky;
+        top: 1rem;
+        align-self: flex-start;
+        max-height: calc(100vh - 2rem);
+        z-index: 20;
+    }
+    .admin-shell > .row > aside .kost-sidebar,
+    .tenant-shell > .row > aside .kost-sidebar {
+        max-height: calc(100vh - 2rem);
+        min-height: auto;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    .admin-shell .kost-topbar,
+    .tenant-shell .kost-topbar {
+        position: sticky;
+        top: 1rem;
+        z-index: 30;
+        background: var(--kost-surface);
+    }
+}
+
+/* Four Admin tables: compact, wrap instead of forcing page-wide horizontal scrolling. */
+.admin-data-table {
+    --admin-table-cell-padding-y: 0.68rem;
+    --admin-table-cell-padding-x: 0.62rem;
+}
+.admin-data-table td { overflow-wrap: anywhere; }
+.admin-data-table thead th { padding-left: 0.62rem; padding-right: 0.62rem; }
+.admin-data-table td { padding-left: 0.62rem; padding-right: 0.62rem; }
+.admin-table-person { gap: 0.55rem; }
+.admin-table-muted { font-size: 0.74rem; }
+.admin-table-email { max-width: 13rem; }
+.admin-actions-col { width: auto; text-align: center; }
+.admin-action-trigger { width: 2.1rem; height: 2.1rem; }
+
+/* Keep `<th>` + `<td>` columns in sync; fixed tables never push actions offscreen. */
+.residents-table :is(th, td):nth-child(1) { width: 23%; }
+.residents-table :is(th, td):nth-child(2) { width: 15%; }
+.residents-table :is(th, td):nth-child(3) { width: 13%; }
+.residents-table :is(th, td):nth-child(4) { width: 12%; }
+.residents-table :is(th, td):nth-child(5) { width: 12%; }
+.residents-table :is(th, td):nth-child(6) { width: 25%; }
+
+.prospective-table :is(th, td):nth-child(1) { width: 22%; }
+.prospective-table :is(th, td):nth-child(2) { width: 16%; }
+.prospective-table :is(th, td):nth-child(3) { width: 12%; }
+.prospective-table :is(th, td):nth-child(4) { width: 12%; }
+.prospective-table :is(th, td):nth-child(5) { width: 13%; }
+.prospective-table :is(th, td):nth-child(6) { width: 11%; }
+.prospective-table :is(th, td):nth-child(7) { width: 14%; }
+
+.bookings-table :is(th, td):nth-child(1) { width: 22%; }
+.bookings-table :is(th, td):nth-child(2) { width: 15%; }
+.bookings-table :is(th, td):nth-child(3) { width: 17%; }
+.bookings-table :is(th, td):nth-child(4) { width: 14%; }
+.bookings-table :is(th, td):nth-child(5) { width: 15%; }
+.bookings-table :is(th, td):nth-child(6) { width: 17%; }
+
+.rooms-table :is(th, td):nth-child(1) { width: 22%; }
+.rooms-table :is(th, td):nth-child(2) { width: 18%; }
+.rooms-table :is(th, td):nth-child(3) { width: 8%; }
+.rooms-table :is(th, td):nth-child(4) { width: 10%; }
+.rooms-table :is(th, td):nth-child(5) { width: 15%; }
+.rooms-table :is(th, td):nth-child(6) { width: 13%; }
+.rooms-table :is(th, td):nth-child(7) { width: 14%; }
+
+.complaints-table :is(th, td):nth-child(1) { width: 23%; }
+.complaints-table :is(th, td):nth-child(2) { width: 17%; }
+.complaints-table :is(th, td):nth-child(3) { width: 9%; }
+.complaints-table :is(th, td):nth-child(4) { width: 12%; }
+.complaints-table :is(th, td):nth-child(5) { width: 10%; }
+.complaints-table :is(th, td):nth-child(6) { width: 15%; }
+.complaints-table :is(th, td):nth-child(7) { width: 14%; }
+
+@media (min-width: 992px) {
+    .rooms-table,
+    .bookings-table,
+    .residents-table,
+    .prospective-table,
+    .complaints-table { width: 100%; min-width: 0 !important; table-layout: fixed; }
+    .admin-data-table-wrap { overflow-x: hidden; }
+}

@@ -122,7 +122,7 @@ class MonthlyReportTest extends TestCase
     public function report_page_renders_and_admin_only(): void
     {
         $this->actingAs($this->admin)->get(route('admin.laporan.index', ['period' => '2026-11']))
-            ->assertOk()->assertSee('Laporan keuangan bulanan')->assertSee('Total pembayaran diterima')
-            ->assertSee('Belum diterima / tertunggak')->assertSee('Rekap periode 2026-11')->assertSee('Transaksi');
+            ->assertOk()->assertSee('Laporan keuangan')->assertSee('Total pembayaran yang sudah dibayar')
+            ->assertSee('Belum diterima / tertunggak')->assertSee('Rekap Perbulan 2026-11')->assertSee('Sudah Dibayar')->assertSee('Belum Dibayar');
     }
 }

@@ -18,8 +18,16 @@ class ComplaintController extends Controller
     {
         $this->authorize('viewAny', Complaint::class);
 
+        $complaints = Complaint::query()->with(['room', 'user', 'handledBy', 'events'])->latest()->get();
+
         return view('admin.complaints.index', [
-            'complaints' => Complaint::query()->with(['room', 'user', 'handledBy', 'events'])->latest()->get(),
+            'complaints' => $complaints,
+            'complaintStats' => [
+                'total' => $complaints->count(),
+                'submitted' => $complaints->where('status', Complaint::STATUS_SUBMITTED)->count(),
+                'processing' => $complaints->where('status', Complaint::STATUS_PROCESSING)->count(),
+                'resolved' => $complaints->where('status', Complaint::STATUS_RESOLVED)->count(),
+            ],
         ]);
     }
 

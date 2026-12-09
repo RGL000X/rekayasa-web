@@ -23,8 +23,17 @@ class BookingController extends Controller
     {
         $this->authorize('viewAny', Booking::class);
 
+        $bookings = Booking::query()->with(['room.building', 'user', 'reviewedBy'])->latest()->get();
+
         return view('admin.bookings.index', [
-            'bookings' => Booking::query()->with(['room.building', 'user', 'reviewedBy'])->latest()->get(),
+            'bookings' => $bookings,
+            'bookingStats' => [
+                'total' => $bookings->count(),
+                'pending' => $bookings->where('status', Booking::STATUS_PENDING)->count(),
+                'approved' => $bookings->where('status', Booking::STATUS_APPROVED)->count(),
+                'rejected' => $bookings->where('status', Booking::STATUS_REJECTED)->count(),
+                'cancelled' => $bookings->where('status', Booking::STATUS_CANCELLED)->count(),
+            ],
         ]);
     }
 
@@ -120,7 +129,7 @@ class BookingController extends Controller
                 'Pengajuan kamar '.optional($booking->room)->number.' disetujui.', route('tenant.dashboard'), 'booking_approved:booking:'.$booking->id);
         }
 
-        return redirect()->route('admin.bookings.index')->with('status', 'Booking disetujui. Kamar ditandai terbooking.');
+        return redirect()->route('admin.bookings.index')->with('status', 'Booking disetujui. Kamar ditandai terisi.');
     }
 
     /** Tolak pengajuan booking; transaksional; hanya pending; cegah perubahan ganda; kamar tidak diubah. */

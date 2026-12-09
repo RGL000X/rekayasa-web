@@ -2,87 +2,250 @@
 
 @section('title', 'Admin — Penghuni')
 
+@section('page_title', 'Penghuni')
+
 @section('content')
-<div class="mb-3">
-    <h1 class="h3 mb-1">Kelola Penghuni</h1>
-    <p class="text-muted small mb-0"><a href="{{ route('admin.dashboard') }}">← Dashboard admin</a></p>
+@php
+    $activeTenants = $tenants->filter(function ($user) {
+        return $user->residents->contains('status', \App\Models\Resident::STATUS_ACTIVE);
+    });
+    $verifiedUsers = $tenants->concat($prospective)->whereNotNull('id_card_verified_at');
+@endphp
+
+<div class="kost-page-header mb-3">
+    <div>
+        <h1 class="kost-page-title">Kelola Penghuni</h1>
+        <p class="text-muted small mb-0"><a href="{{ route('admin.dashboard') }}">← Dashboard admin</a></p>
+    </div>
 </div>
 
-<section class="mb-5" aria-labelledby="calon-penghuni-terdaftar">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h5 mb-0" id="calon-penghuni-terdaftar">Pengguna &amp; peran</h2>
-        <span class="badge text-bg-secondary">{{ $users->count() }}</span>
+<div class="row g-3 mb-4 admin-kpis">
+    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card"><div class="kost-kpi-label">Penghuni</div><div class="kost-kpi-value">{{ $tenants->count() }}</div></div></div>
+    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card"><div class="kost-kpi-label">Penghuni aktif</div><div class="kost-kpi-value">{{ $activeTenants->count() }}</div></div></div>
+    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card"><div class="kost-kpi-label">Calon penghuni</div><div class="kost-kpi-value">{{ $prospective->count() }}</div></div></div>
+    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card"><div class="kost-kpi-label">KTP terverifikasi</div><div class="kost-kpi-value">{{ $verifiedUsers->count() }}</div></div></div>
+</div>
+
+<section class="mb-5 admin-data-section" aria-labelledby="penghuni-terdaftar" data-dynamic-list data-dynamic-list-unit="penghuni">
+    <div class="report-section-header d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 mb-0" id="penghuni-terdaftar">Penghuni</h2>
+        <x-admin-status :label="$tenants->count().' penghuni'" tone="success" />
     </div>
 
-    <div class="mb-3">
-        <span class="badge text-bg-warning">{{ \App\Support\StatusLabels::role('prospective') }}</span>
-        <span class="badge text-bg-success">{{ \App\Support\StatusLabels::role('tenant') }}</span>
-        <span class="badge text-bg-primary">{{ \App\Support\StatusLabels::role('admin') }}</span>
-        <span class="small text-muted ms-2">Calon penghuni terdaftar: {{ $prospective->count() }}</span>
-    </div>
-
-    @if ($users->isEmpty())
-        <div class="alert alert-secondary" role="status">Belum ada pengguna terdaftar.</div>
+    @if ($tenants->isEmpty())
+        <div class="kost-card p-3"><div class="alert alert-secondary mb-0" role="status">Belum ada penghuni.</div></div>
     @else
-        <div class="table-responsive">
-            <table class="table table-striped table-hover align-middle">
-                <thead>
-                    <tr>
-                        <th>Pengguna</th>
-                        <th>Peran</th>
-                        <th>WhatsApp</th>
-                        <th>Alamat asal</th>
-                        <th>KTP</th>
-                        <th>Verifikasi KTP</th>
-                        <th>Didaftar</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($users as $user)
-                        <tr>
-                            <td>{{ $user->name }}<br><span class="small text-muted">{{ $user->email }}</span></td>
+        <x-dynamic-list-toolbar
+            id="tenants"
+            search-label="Cari penghuni"
+            search-placeholder="Nama, kamar, gedung, kontak, status…"
+            :total="$tenants->count()"
+            unit="penghuni"
+            :statuses="[
+                ['value' => 'active', 'label' => 'Aktif', 'count' => $activeTenants->count()],
+                ['value' => 'inactive', 'label' => 'Tidak aktif', 'count' => $tenants->count() - $activeTenants->count()],
+            ]"
+            :sorts="[
+                ['value' => 'name-asc', 'label' => 'Nama A–Z', 'key' => 'name', 'type' => 'string', 'direction' => 'asc'],
+                ['value' => 'name-desc', 'label' => 'Nama Z–A', 'key' => 'name', 'type' => 'string', 'direction' => 'desc'],
+                ['value' => 'room-asc', 'label' => 'Kamar A–Z', 'key' => 'room', 'type' => 'string', 'direction' => 'asc'],
+                ['value' => 'start-asc', 'label' => 'Tanggal masuk terawal', 'key' => 'startDate', 'type' => 'number', 'direction' => 'asc'],
+                ['value' => 'start-desc', 'label' => 'Tanggal masuk terakhir', 'key' => 'startDate', 'type' => 'number', 'direction' => 'desc'],
+            ]" />
+
+        <div class="admin-data-table-wrap admin-table-card">
+            <table class="table admin-data-table residents-table align-middle mb-0">
+                <caption class="visually-hidden">Daftar penghuni</caption>
+                <thead><tr>
+                    <th scope="col">Nama Penghuni</th>
+                    <th scope="col">Kamar</th>
+                    <th scope="col">No. HP</th>
+                    <th scope="col">Tanggal Masuk</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="admin-actions-col">Aksi</th>
+                </tr></thead>
+                <tbody data-dynamic-list-items>
+                    @foreach ($tenants as $user)
+                        @php
+                            $activeResident = $user->residents->firstWhere('status', \App\Models\Resident::STATUS_ACTIVE);
+                            $resident = $activeResident ?? $user->residents->sortByDesc('start_date')->first();
+                            $isActive = $activeResident !== null;
+                            $roomNumber = $resident?->room?->number;
+                            $buildingName = $resident?->room?->building?->name;
+                            $startDate = $resident?->start_date?->format('d/m/Y');
+                            $statusLabel = match (true) {
+                                $isActive => 'Aktif',
+                                $resident?->status === \App\Models\Resident::STATUS_DEACTIVATED => 'Nonaktifkan',
+                                $resident?->status === \App\Models\Resident::STATUS_EVICTED => 'Diusir',
+                                $resident?->status === \App\Models\Resident::STATUS_ENDED => 'Tidak aktif',
+                                default => 'Tidak aktif',
+                            };
+                            $searchText = \Illuminate\Support\Str::lower(collect([
+                                $user->name,
+                                $user->email,
+                                $user->whatsapp,
+                                $roomNumber,
+                                $buildingName,
+                                $startDate,
+                                $statusLabel,
+                            ])->filter()->implode(' '));
+                        @endphp
+
+                        <tr data-dynamic-item
+                            data-id="{{ $user->id }}"
+                            data-status="{{ $isActive ? 'active' : 'inactive' }}"
+                            data-search="{{ $searchText }}"
+                            data-name="{{ $user->name }}"
+                            data-room="{{ $roomNumber ?? '' }}"
+                            data-start-date="{{ $resident?->start_date?->getTimestamp() ?? 0 }}"
+                            data-created-at="{{ $user->created_at?->getTimestamp() ?? 0 }}">
                             <td>
-                                <span class="badge {{ \App\Support\StatusLabels::roleBadge($user->role) }} mb-2">
-                                    {{ \App\Support\StatusLabels::role($user->role) }}
-                                </span>
-                                <form action="{{ route('admin.penghuni.role.update', $user) }}" method="POST" class="d-flex gap-2">
-                                    @csrf
-                                    <label for="role-{{ $user->id }}" class="visually-hidden">Peran {{ $user->name }}</label>
-                                    <select id="role-{{ $user->id }}" name="role" class="form-select form-select-sm" required>
-                                        <option value="prospective" @selected($user->role === 'prospective')>Calon penghuni</option>
-                                        <option value="tenant" @selected($user->role === 'tenant')>Penghuni</option>
-                                        <option value="admin" @selected($user->role === 'admin')>Admin</option>
-                                    </select>
-                                    <button type="submit" class="btn btn-sm btn-outline-primary">Simpan peran</button>
-                                </form>
+                                <div class="admin-table-person">
+                                    <x-admin-avatar :name="$user->name" />
+                                    <div class="min-w-0"><div class="admin-table-name">{{ $user->name }}</div><div class="admin-table-muted admin-table-email">{{ $user->email }}</div></div>
+                                </div>
+                            </td>
+                            <td>
+                                @if ($resident?->room)
+                                    <div class="admin-table-name">{{ $roomNumber }}</div><div class="admin-table-muted">{{ $buildingName ?? '—' }}</div>
+                                @else
+                                    <span class="admin-table-muted">—</span>
+                                @endif
                             </td>
                             <td>{{ $user->whatsapp ?? '—' }}</td>
-                            <td>{{ $user->origin_address ?? '—' }}</td>
-                            <td>
-                                @if ($user->id_card_path)
-                                    <span class="badge text-bg-success">{{ \App\Support\StatusLabels::ktp(true) }}</span>
-                                @else
-                                    <span class="badge text-bg-danger">{{ \App\Support\StatusLabels::ktp(false) }}</span>
-                                @endif
-                            </td>
-                            <td>
-                                @if ($user->id_card_verified_at)
-                                    <span class="badge text-bg-success">{{ \App\Support\StatusLabels::verification(true) }}</span>
-                                @else
-                                    <span class="badge text-bg-warning">{{ \App\Support\StatusLabels::verification(false) }}</span>
-                                @endif
-                            </td>
-                            <td>{{ $user->created_at?->format('d/m/Y') ?? '—' }}</td>
-                            <td>
-                                @can('viewIdCard', $user)
-                                    @if ($user->id_card_verified_at)
-                                        <a href="{{ route('admin.penghuni.verify', $user) }}" class="btn btn-sm btn-primary"
-                                            aria-label="Lihat data dan KTP {{ $user->name }}">Lihat</a>
-                                    @else
-                                        <a href="{{ route('admin.penghuni.verify', $user) }}" class="btn btn-sm btn-primary"
-                                            aria-label="Verifikasi data dan KTP {{ $user->name }}">Verifikasi</a>
+                            <td class="admin-table-date">{{ $startDate ?? '—' }}</td>
+                            <td><x-admin-status :label="$statusLabel" :tone="$isActive ? 'success' : 'neutral'" /></td>
+                            <td class="admin-actions-col">
+                                <x-admin-row-actions label="Aksi {{ $user->name }}">
+                                    @can('viewIdCard', $user)
+                                        @if ($resident)
+                                            <a href="{{ route('admin.penghuni.show', $resident) }}" class="btn btn-primary"
+                                                aria-label="Lihat Detail {{ $user->name }}"><i class="bi bi-eye" aria-hidden="true"></i> Lihat Detail</a>
+                                        @else
+                                            <a href="{{ route('admin.penghuni.verify', $user) }}" class="btn btn-primary"
+                                                aria-label="Lihat Detail {{ $user->name }}"><i class="bi bi-eye" aria-hidden="true"></i> Lihat Detail</a>
+                                        @endif
+                                    @endcan
+
+                                    @if ($activeResident)
+                                        @can('update', $activeResident)
+                                            <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#nonaktifkan-{{ $activeResident->id }}" aria-label="Nonaktifkan {{ $user->name }}"><i class="bi bi-pause-circle" aria-hidden="true"></i> Nonaktifkan</button>
+                                            <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#usir-{{ $activeResident->id }}" aria-label="Usir {{ $user->name }} karena masalah"><i class="bi bi-person-x" aria-hidden="true"></i> Usir</button>
+                                        @endcan
                                     @endif
+                                </x-admin-row-actions>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+</section>
+
+<section class="admin-data-section" aria-labelledby="calon-penghuni-terdaftar" data-dynamic-list data-dynamic-list-unit="calon penghuni">
+    <div class="report-section-header d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 mb-0" id="calon-penghuni-terdaftar">Calon Penghuni</h2>
+        <x-admin-status :label="$prospective->count().' calon'" tone="warning" />
+    </div>
+
+    @if ($prospective->isEmpty())
+        <div class="kost-card p-3"><div class="alert alert-secondary mb-0" role="status">Belum ada calon penghuni.</div></div>
+    @else
+        <x-dynamic-list-toolbar
+            id="prospective"
+            search-label="Cari calon penghuni"
+            search-placeholder="Nama, kamar tujuan, kontak, KTP, status…"
+            :total="$prospective->count()"
+            unit="calon penghuni"
+            :statuses="[
+                ['value' => 'pending', 'label' => 'Menunggu'],
+                ['value' => 'rejected', 'label' => 'Ditolak'],
+            ]"
+            :sorts="[
+                ['value' => 'name-asc', 'label' => 'Nama A–Z', 'key' => 'name', 'type' => 'string', 'direction' => 'asc'],
+                ['value' => 'name-desc', 'label' => 'Nama Z–A', 'key' => 'name', 'type' => 'string', 'direction' => 'desc'],
+                ['value' => 'room-asc', 'label' => 'Kamar tujuan A–Z', 'key' => 'room', 'type' => 'string', 'direction' => 'asc'],
+                ['value' => 'created-desc', 'label' => 'Pendaftaran terbaru', 'key' => 'createdAt', 'type' => 'number', 'direction' => 'desc'],
+                ['value' => 'created-asc', 'label' => 'Pendaftaran terlama', 'key' => 'createdAt', 'type' => 'number', 'direction' => 'asc'],
+            ]" />
+
+        <div class="admin-data-table-wrap admin-table-card">
+            <table class="table admin-data-table prospective-table align-middle mb-0">
+                <caption class="visually-hidden">Daftar calon penghuni</caption>
+                <thead><tr>
+                    <th scope="col">Nama Penghuni</th>
+                    <th scope="col">Kamar Tujuan</th>
+                    <th scope="col">No. HP</th>
+                    <th scope="col">Tanggal Pendaftaran</th>
+                    <th scope="col">Verifikasi KTP</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="admin-actions-col">Aksi</th>
+                </tr></thead>
+                <tbody data-dynamic-list-items>
+                    @foreach ($prospective as $user)
+                        @php
+                            $userBookings = $user->bookings->sortByDesc('created_at');
+                            $waitingBooking = $user->bookings->firstWhere('status', \App\Models\Booking::STATUS_PENDING);
+                            $approvedBooking = $user->bookings->firstWhere('status', \App\Models\Booking::STATUS_APPROVED);
+                            $rejectedBooking = $user->bookings->firstWhere('status', \App\Models\Booking::STATUS_REJECTED);
+                            $booking = $waitingBooking ?? $approvedBooking ?? $rejectedBooking ?? $userBookings->first();
+
+                            $hasWaiting = $user->bookings->whereIn('status', [
+                                \App\Models\Booking::STATUS_PENDING,
+                                \App\Models\Booking::STATUS_APPROVED,
+                            ])->isNotEmpty();
+                            $hasRejected = $user->bookings->where('status', \App\Models\Booking::STATUS_REJECTED)->isNotEmpty();
+                            $isKtpRejected = $user->id_card_verification_status === \App\Models\User::ID_CARD_VERIFICATION_REJECTED;
+                            $calonStatus = $isKtpRejected || (! $hasWaiting && $hasRejected) ? 'Ditolak' : 'Menunggu';
+                            $isKtpVerified = $user->id_card_verified_at !== null;
+                            $prospectiveStatus = $calonStatus === 'Ditolak' ? 'rejected' : 'pending';
+                            $ktpLabel = $isKtpVerified ? 'Sudah diverifikasi' : 'Belum diverifikasi';
+                            $prospectiveRoom = $booking?->room?->number;
+                            $prospectiveBuilding = $booking?->room?->building?->name;
+                            $registeredAt = $user->created_at?->format('d/m/Y');
+                            $searchText = \Illuminate\Support\Str::lower(collect([
+                                $user->name,
+                                $user->email,
+                                $user->whatsapp,
+                                $prospectiveRoom,
+                                $prospectiveBuilding,
+                                $registeredAt,
+                                $ktpLabel,
+                                $calonStatus,
+                            ])->filter()->implode(' '));
+                        @endphp
+
+                        <tr data-dynamic-item
+                            data-id="{{ $user->id }}"
+                            data-status="{{ $prospectiveStatus }}"
+                            data-search="{{ $searchText }}"
+                            data-name="{{ $user->name }}"
+                            data-room="{{ $prospectiveRoom ?? '' }}"
+                            data-created-at="{{ $user->created_at?->getTimestamp() ?? 0 }}">
+                            <td>
+                                <div class="admin-table-person">
+                                    <x-admin-avatar :name="$user->name" />
+                                    <div class="min-w-0"><div class="admin-table-name">{{ $user->name }}</div><div class="admin-table-muted admin-table-email">{{ $user->email }}</div></div>
+                                </div>
+                            </td>
+                            <td>
+                                @if ($booking?->room)
+                                    <div class="admin-table-name">{{ $prospectiveRoom }}</div><div class="admin-table-muted">{{ $prospectiveBuilding ?? '—' }}</div>
+                                @else
+                                    <span class="admin-table-muted">—</span>
+                                @endif
+                            </td>
+                            <td>{{ $user->whatsapp ?? '—' }}</td>
+                            <td class="admin-table-date">{{ $registeredAt ?? '—' }}</td>
+                            <td><x-admin-status :label="$ktpLabel" :tone="$isKtpVerified ? 'success' : 'warning'" /></td>
+                            <td><x-admin-status :label="$calonStatus" :tone="$calonStatus === 'Ditolak' ? 'danger' : 'warning'" /></td>
+                            <td class="admin-actions-col">
+                                @can('viewIdCard', $user)
+                                    <x-admin-row-actions label="Aksi {{ $user->name }}">
+                                        <a href="{{ route('admin.penghuni.verify', $user) }}" class="btn btn-warning"
+                                            aria-label="Verifikasi data dan KTP {{ $user->name }}"><i class="bi bi-person-check" aria-hidden="true"></i> Verifikasi</a>
+                                    </x-admin-row-actions>
                                 @endcan
                             </td>
                         </tr>
@@ -93,41 +256,15 @@
     @endif
 </section>
 
-<section aria-labelledby="penghuni-aktif">
-    <h2 class="h5 mb-3" id="penghuni-aktif">Penghuni &amp; riwayat kamar</h2>
-
-    @if ($residents->isEmpty())
-        <div class="alert alert-secondary" role="status">Belum ada penghuni.</div>
-    @else
-        <div class="table-responsive">
-            <table class="table table-striped table-hover align-middle">
-                <thead><tr><th>Penghuni</th><th>Kamar</th><th>Mulai</th><th>Selesai</th><th>Status</th><th>Aksi</th></tr></thead>
-                <tbody>
-                    @foreach ($residents as $resident)
-                        <tr>
-                            <td>{{ $resident->user?->name }}<br><span class="small text-muted">{{ $resident->user?->email }}</span></td>
-                            <td>{{ $resident->room?->number }}<br><span class="small text-muted">{{ $resident->room?->building?->name }}</span></td>
-                            <td>{{ $resident->start_date->format('d/m/Y') }}</td>
-                            <td>{{ $resident->end_date?->format('d/m/Y') ?? '—' }}</td>
-                            <td><span class="badge {{ $resident->status === \App\Models\Resident::STATUS_ACTIVE ? 'text-bg-success' : 'text-bg-secondary' }}">{{ \App\Support\StatusLabels::resident($resident->status) }}</span></td>
-                            <td class="text-nowrap">
-                                <a href="{{ route('admin.penghuni.show', $resident) }}" class="btn btn-sm btn-outline-secondary">Detail</a>
-                                @if ($resident->status === \App\Models\Resident::STATUS_ACTIVE)
-                                    @can('update', $resident)<a href="{{ route('admin.penghuni.edit', $resident) }}" class="btn btn-sm btn-outline-primary">Edit</a>@endcan
-                                    @can('update', $resident)
-                                        <form action="{{ route('admin.penghuni.end', $resident) }}" method="POST" class="d-inline"
-                                            onsubmit="return confirm('Akhiri masa tinggal {{ $resident->user?->name }}? Kamar & peran disinkronkan.');">
-                                            @csrf
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">Akhiri masa tinggal</button>
-                                        </form>
-                                    @endcan
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
+@foreach ($tenants as $user)
+    @php
+        $activeResident = $user->residents->firstWhere('status', \App\Models\Resident::STATUS_ACTIVE);
+    @endphp
+    @if ($activeResident)
+        @can('update', $activeResident)
+            <x-admin-end-resident-modal :resident="$activeResident" mode="deactivate" :user-name="$user->name" />
+            <x-admin-end-resident-modal :resident="$activeResident" mode="evict" :user-name="$user->name" />
+        @endcan
     @endif
-</section>
+@endforeach
 @endsection

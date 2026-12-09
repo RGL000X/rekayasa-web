@@ -19,7 +19,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
-    <div class="container-fluid">
+    <div class="container-fluid admin-shell">
         <div class="row">
             {{-- Sidebar responsif (offcanvas mobile) --}}
             <aside class="col-12 col-lg-3 col-xl-2 d-lg-block p-3 p-lg-3">
@@ -37,7 +37,6 @@
                     @php($items = [
                         ['route' => 'admin.dashboard', 'label' => 'Dashboard', 'icon' => 'speedometer2'],
                         ['route' => 'admin.kamar.index', 'label' => 'Kamar', 'icon' => 'door-open'],
-                        ['route' => 'admin.fasilitas.index', 'label' => 'Fasilitas', 'icon' => 'stars'],
                         ['route' => 'admin.penghuni.index', 'label' => 'Penghuni', 'icon' => 'people'],
                         ['route' => 'admin.bookings.index', 'label' => 'Pemesanan', 'icon' => 'calendar-check'],
                         ['route' => 'admin.pembayaran.index', 'label' => 'Pembayaran', 'icon' => 'credit-card'],
@@ -85,39 +84,13 @@
                         </nav>
                     </div>
                     <div class="d-flex align-items-center gap-2">
-                        <a class="nav-link position-relative px-2" href="{{ route('notifications.index') }}" aria-label="Notifikasi">
-                            <i class="bi bi-bell kost-icon" aria-hidden="true"></i>
-                            @if (auth()->user()->unreadNotifications()->count() > 0)
-                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                                    {{ auth()->user()->unreadNotifications()->count() }}<span class="visually-hidden">notifikasi belum dibaca</span>
-                                </span>
-                            @endif
-                        </a>
+                        <x-profile-menu />
                         <x-theme-toggle />
-                        {{-- User profile dropdown --}}
-                        <div class="dropdown">
-                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle d-flex align-items-center gap-2" type="button"
-                                data-bs-toggle="dropdown" aria-expanded="false" aria-label="Profil pengguna">
-                                <i class="bi bi-person-circle kost-icon" aria-hidden="true"></i>
-                                <span class="d-none d-sm-inline">{{ auth()->user()->name }}</span>
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-end">
-                                <li><span class="dropdown-item-text small text-muted">{{ auth()->user()->email }}<br>peran: {{ \App\Support\StatusLabels::role(auth()->user()->role) }}</span></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item" href="{{ route('home') }}"><i class="bi bi-house kost-icon" aria-hidden="true"></i> Beranda</a></li>
-                                <li>
-                                    <form method="POST" action="{{ route('logout') }}" class="px-3 py-1">
-                                        @csrf
-                                        <button type="submit" class="btn btn-outline-secondary btn-sm w-100"><i class="bi bi-box-arrow-right kost-icon" aria-hidden="true"></i> Keluar</button>
-                                    </form>
-                                </li>
-                            </ul>
-                        </div>
                     </div>
                 </div>
 
                 <main>
-                    @if (session('status'))
+                    @if (session('status') && ! session('room_added'))
                         <div class="alert alert-success" role="alert">{{ session('status') }}</div>
                     @endif
 
@@ -130,5 +103,8 @@
             </div>
         </div>
     </div>
+
+    @include('admin.rooms._added-modal')
+    @include('components.confirm-modal')
 </body>
 </html>

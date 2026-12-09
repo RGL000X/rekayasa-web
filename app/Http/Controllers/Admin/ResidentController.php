@@ -8,13 +8,11 @@ use App\Models\Room;
 use App\Models\User;
 use App\Services\BookingService;
 use App\Services\ResidentService;
-use App\Support\StatusLabels;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -32,9 +30,14 @@ class ResidentController extends Controller
             'residents' => Resident::query()->with(['user', 'room.building'])->orderBy('status')->latest()->get(),
             'prospective' => User::query()
                 ->where('role', User::ROLE_PROSPECTIVE)
+                ->with(['bookings.room.building'])
                 ->orderBy('name')
                 ->get(),
-            'users' => User::query()->orderBy('name')->get(),
+            'tenants' => User::query()
+                ->where('role', User::ROLE_TENANT)
+                ->with(['residents.room.building'])
+                ->orderBy('name')
+                ->get(),
         ]);
     }
 
@@ -67,30 +70,7 @@ class ResidentController extends Controller
         ]);
     }
 
-    /** Ubah peran pengguna; hanya admin; peran disinkronkan untuk operasi penghuni berikutnya. */
-    public function updateRole(Request $request, User $user): RedirectResponse
-    {
-        $this->authorize('changeRole', $user);
-
-        $validated = $request->validate([
-            'role' => [
-                'required',
-                'string',
-                Rule::in([User::ROLE_PROSPECTIVE, User::ROLE_TENANT, User::ROLE_ADMIN]),
-            ],
-        ], [
-            'role.in' => 'Peran hanya calon penghuni, penghuni, atau admin.',
-            'role.required' => 'Peran wajib dipilih.',
-        ]);
-
-        $user->forceFill(['role' => $validated['role']])->save();
-
-        return redirect()
-            ->route('admin.penghuni.index')
-            ->with('status', 'Peran pengguna diubah menjadi '.StatusLabels::role($validated['role']).'.');
-    }
-
-    /** KTP valid: verifikasi tercatat + peran calon penghuni berubah menjadi penghuni. */
+    /** KTP valid: verifikasi tercatat + calon penghuni otomatis berubah menjadi penghuni. */
     public function ktpValid(User $user): RedirectResponse
     {
         $this->authorize('changeRole', $user);
@@ -99,19 +79,34 @@ class ResidentController extends Controller
         $idCardExists = $idCardPath ? Storage::disk('local')->exists($idCardPath) : false;
 
         if (! $idCardExists) {
+            $user->forceFill([
+                'id_card_verified_at' => null,
+                'id_card_verification_status' => User::ID_CARD_VERIFICATION_REJECTED,
+            ])->save();
+
             return redirect()
                 ->route('admin.penghuni.verify', $user)
                 ->with('invalid', self::KTP_INVALID_MESSAGE);
         }
 
-        $user->forceFill([
+        $wasProspective = $user->isProspective();
+        $attributes = [
             'id_card_verified_at' => now(),
-            'role' => User::ROLE_TENANT,
-        ])->save();
+            'id_card_verification_status' => User::ID_CARD_VERIFICATION_ACCEPTED,
+        ];
+
+        // Peran admin tidak pernah diubah; calon penghuni menjadi penghuni hanya setelah verifikasi.
+        if ($wasProspective) {
+            $attributes['role'] = User::ROLE_TENANT;
+        }
+
+        $user->forceFill($attributes)->save();
 
         return redirect()
             ->route('admin.penghuni.index')
-            ->with('status', 'KTP valid. Peran pengguna diubah menjadi penghuni.');
+            ->with('status', $wasProspective
+                ? 'KTP valid. Peran pengguna diubah menjadi penghuni.'
+                : 'KTP valid.');
     }
 
     /** KTP tidak valid: verifikasi dibatalkan; calon penghuni harus memeriksa datanya kembali. */
@@ -119,7 +114,10 @@ class ResidentController extends Controller
     {
         $this->authorize('changeRole', $user);
 
-        $user->forceFill(['id_card_verified_at' => null])->save();
+        $user->forceFill([
+            'id_card_verified_at' => null,
+            'id_card_verification_status' => User::ID_CARD_VERIFICATION_REJECTED,
+        ])->save();
 
         return redirect()
             ->route('admin.penghuni.verify', $user)
@@ -191,6 +189,39 @@ class ResidentController extends Controller
         });
 
         return redirect()->route('admin.penghuni.index')->with('status', 'Data penghuni diperbarui.');
+    }
+
+    /** Nonaktifkan penghuni; alasan wajib; kamar tetap terisi maks 2 hari; history tidak dihapus. */
+    public function deactivate(Request $request, Resident $resident): RedirectResponse
+    {
+        $this->authorize('update', $resident);
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:1000'],
+            'grace_days' => ['nullable', 'integer', 'min:1', 'max:2'],
+        ]);
+
+        $this->residents->deactivate(
+            $resident,
+            $validated['reason'],
+            isset($validated['grace_days']) ? (int) $validated['grace_days'] : 2,
+        );
+
+        return redirect()->route('admin.penghuni.index')->with('status', 'Penghuni dinonaktifkan; kamar tetap terisi maksimal 2 hari.');
+    }
+
+    /** Usir penghuni; alasan wajib; kamar kosong; akun dihapus; riwayat disimpan tanpa user. */
+    public function evict(Request $request, Resident $resident): RedirectResponse
+    {
+        $this->authorize('update', $resident);
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $this->residents->evict($resident, $validated['reason']);
+
+        return redirect()->route('admin.penghuni.index')->with('status', 'Penghuni diusir; kamar kosong dan akun dihapus.');
     }
 
     /** Akhiri masa tinggal; kamar & peran disinkronkan; riwayat tidak dihapus. */

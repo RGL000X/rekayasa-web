@@ -17,8 +17,27 @@ class PaymentController extends Controller
     {
         $this->authorize('viewAny', Payment::class);
 
+        $payments = Payment::query()
+            ->with(['invoice.resident.user', 'invoice.resident.room', 'user', 'verifiedBy'])
+            ->latest()
+            ->get();
+
+        $pending = $payments->where('status', Payment::STATUS_PENDING);
+        $accepted = $payments->where('status', Payment::STATUS_ACCEPTED);
+        $rejected = $payments->where('status', Payment::STATUS_REJECTED);
+
         return view('admin.payments.index', [
-            'payments' => Payment::query()->with(['invoice.resident.user', 'invoice.resident.room', 'user', 'verifiedBy'])->latest()->get(),
+            'payments' => $payments,
+            'paymentStats' => [
+                'total' => $payments->count(),
+                'pending' => $pending->count(),
+                'accepted' => $accepted->count(),
+                'rejected' => $rejected->count(),
+                'total_amount' => (float) $payments->sum(fn (Payment $payment) => (float) $payment->amount),
+                'pending_amount' => (float) $pending->sum(fn (Payment $payment) => (float) $payment->amount),
+                'accepted_amount' => (float) $accepted->sum(fn (Payment $payment) => (float) $payment->amount),
+                'rejected_amount' => (float) $rejected->sum(fn (Payment $payment) => (float) $payment->amount),
+            ],
         ]);
     }
 

@@ -3,7 +3,6 @@
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\ComplaintController as AdminComplaintController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
-use App\Http\Controllers\Admin\FacilityController;
 use App\Http\Controllers\Admin\InvoiceController as AdminInvoiceController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
@@ -27,7 +26,6 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [PublicController::class, 'home'])->name('home');
 Route::get('/kamar', [PublicController::class, 'rooms'])->name('kamar.index');
 Route::get('/kamar/{room}', [PublicController::class, 'room'])->name('kamar.show');
-Route::get('/fasilitas', [PublicController::class, 'facilities'])->name('facilities');
 Route::get('/lokasi', [PublicController::class, 'location'])->name('location');
 
 Route::middleware('guest')->group(function () {
@@ -58,9 +56,8 @@ Route::middleware('auth')->group(function () {
         // Dashboard admin/pemilik (H.3); KPI + ketersediaan kamar + ringkasan pembayaran + tindakan; data aktual.
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
-        // Pengelolaan kamar + fasilitas (D.3); otorisasi per operasi via Policy.
+        // Pengelolaan kamar (D.3); otorisasi per operasi via Policy.
         Route::resource('kamar', RoomController::class)->parameters(['kamar' => 'room']);
-        Route::resource('fasilitas', FacilityController::class)->parameters(['fasilitas' => 'facility']);
 
         // Tinjau booking (E.2); re-cek bentrok; transaksional; cegah persetujuan ganda.
         Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
@@ -73,13 +70,14 @@ Route::middleware('auth')->group(function () {
         Route::get('/penghuni/create', [ResidentController::class, 'create'])->name('penghuni.create');
         Route::post('/penghuni', [ResidentController::class, 'store'])->name('penghuni.store');
         Route::get('/penghuni/{user}/verify', [ResidentController::class, 'verify'])->name('penghuni.verify');
-        Route::post('/penghuni/{user}/role', [ResidentController::class, 'updateRole'])->name('penghuni.role.update');
         Route::post('/penghuni/{user}/ktp/valid', [ResidentController::class, 'ktpValid'])->name('penghuni.ktp.valid');
         Route::post('/penghuni/{user}/ktp/invalid', [ResidentController::class, 'ktpInvalid'])->name('penghuni.ktp.invalid');
         Route::get('/penghuni/{resident}', [ResidentController::class, 'show'])->name('penghuni.show');
         Route::get('/penghuni/{resident}/edit', [ResidentController::class, 'edit'])->name('penghuni.edit');
         Route::put('/penghuni/{resident}', [ResidentController::class, 'update'])->name('penghuni.update');
         Route::post('/penghuni/{resident}/end', [ResidentController::class, 'end'])->name('penghuni.end');
+        Route::post('/penghuni/{resident}/nonaktifkan', [ResidentController::class, 'deactivate'])->name('penghuni.deactivate');
+        Route::post('/penghuni/{resident}/usir', [ResidentController::class, 'evict'])->name('penghuni.evict');
 
         // Tagihan + periode (F.1); generate bulanan; tidak duplikat.
         Route::get('/invoices', [AdminInvoiceController::class, 'index'])->name('invoices.index');
@@ -95,8 +93,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/keluhan/{complaint}', [AdminComplaintController::class, 'show'])->name('keluhan.show');
         Route::put('/keluhan/{complaint}', [AdminComplaintController::class, 'update'])->name('keluhan.update');
 
-        // Laporan keuangan bulanan (H.4); filter periode; akses admin/pemilik.
+        // Laporan keuangan perminggu/perbulan/per 6 bulan/pertahun (H.4); filter periode; akses admin/pemilik.
         Route::get('/laporan', [AdminReportController::class, 'index'])->name('laporan.index');
+        Route::get('/laporan/export-excel', [AdminReportController::class, 'export'])->name('laporan.export');
     });
 
     Route::middleware('role:tenant')->prefix('tenant')->name('tenant.')->group(function () {
@@ -125,7 +124,9 @@ Route::middleware('auth')->group(function () {
 
     // Notifikasi in-app (G.2); hanya milik sendiri; tanpa kanal eksternal.
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/feed', [NotificationController::class, 'feed'])->name('notifications.feed');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifications/{notification}/open', [NotificationController::class, 'open'])->name('notifications.open');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
 
     // File privat berotorisasi (bukan direktori publik).

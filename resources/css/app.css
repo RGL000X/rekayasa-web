@@ -1,6 +1,8 @@
 /* Bootstrap 5 dulu, lalu design system eM-Kost (Navy Blue). Tidak menimpa komponen Bootstrap. */
 @import 'bootstrap/dist/css/bootstrap.css';
 @import 'bootstrap-icons/font/bootstrap-icons.css';
+@import './admin-tables.css';
+@import './reports.css';
 
 /* =====================================================================
    eM-Kost Navy Blue design system — CSS variables (Light + Dark systematic)
@@ -176,4 +178,289 @@ a:hover { text-decoration: none; }
 /* responsive */
 @media (max-width: 991.98px) {
     .kost-sidebar { margin-bottom: 1rem; }
+}
+
+/* notifications */
+.kost-notification-trigger { border-radius: 999px; }
+.kost-notification-trigger .bi { font-size: 1.1rem; }
+.kost-profile-menu { border-radius: 0.75rem; min-width: min(20rem, calc(100vw - 2rem)); }
+.kost-notification-list .list-group-item-primary { background: var(--kost-navy-soft); }
+.kost-notification-modal-dialog { max-width: min(36rem, calc(100vw - 2rem)); }
+.kost-notification-modal .modal-content { border-radius: 0.75rem; overflow: hidden; }
+.kost-notification-page-list { border-radius: 0.75rem; overflow: hidden; }
+.kost-notification-page-list .list-group-item { transition: background-color 0.15s ease, transform 0.15s ease; }
+.kost-notification-page-list .list-group-item:hover { background: var(--kost-navy-soft); }
+.kost-notification-page-list .list-group-item-primary { border-left: 4px solid var(--kost-navy); }
+.kost-notification-page-list .list-group-item-primary:hover { background: var(--kost-navy-soft); }
+.kost-notification-toasts { max-width: calc(100vw - 1rem); }
+
+@media (max-width: 575.98px) {
+    .kost-notification-toasts { left: 0.5rem; right: 0.5rem; bottom: 0.5rem; padding: 0.5rem !important; }
+    .kost-notification-toasts .toast { max-width: 100%; }
+}
+
+/* ---------- Admin pembayaran: kartu ringkas + filter dinamis ---------- */
+.payment-kpis .kost-kpi-card { padding: 0.9rem 1rem; }
+.payment-kpis .kost-kpi-value { font-size: 1.35rem; }
+.payment-kpis .kost-kpi-label { margin-bottom: 0.15rem; }
+
+.payment-kpi-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 0.55rem;
+    font-size: 1.1rem;
+}
+.payment-kpi-icon-warning { background: var(--kost-warning-bg); color: var(--kost-warning); }
+.payment-kpi-icon-success { background: var(--kost-success-bg); color: var(--kost-success); }
+.payment-kpi-icon-danger { background: var(--kost-danger-bg); color: var(--kost-danger); }
+.payment-kpi-icon-info { background: var(--kost-info-bg); color: var(--kost-info); }
+
+.payment-toolbar { padding: 0.85rem 1rem; }
+.payment-status-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+.payment-status-filters .btn { display: inline-flex; align-items: center; gap: 0.35rem; }
+.payment-filter-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.3rem;
+    border-radius: 999px;
+    background: var(--kost-surface-2);
+    color: var(--kost-muted);
+    border: 1px solid var(--kost-border);
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1;
+}
+.payment-status-filters .btn.active .payment-filter-count,
+.payment-status-filters .btn:hover .payment-filter-count { background: transparent; color: inherit; border-color: currentColor; }
+
+.payment-list { margin: 0; }
+.payment-item { min-width: 0; }
+
+.payment-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.payment-card:hover { border-color: var(--kost-navy); }
+.payment-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid var(--kost-border);
+    background: var(--kost-surface-2);
+}
+.payment-card-person { display: flex; align-items: center; gap: 0.65rem; }
+.payment-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: var(--kost-navy-soft);
+    color: var(--kost-navy);
+    font-weight: 700;
+    text-transform: uppercase;
+}
+.payment-card-title {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--kost-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.payment-card-subtitle {
+    margin: 0.15rem 0 0;
+    font-size: 0.78rem;
+    color: var(--kost-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.payment-status-badge { flex: 0 0 auto; white-space: nowrap; }
+
+.payment-card-body {
+    flex: 1 1 auto;
+    padding: 0.9rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    min-width: 0;
+}
+.payment-amount-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+.payment-amount { font-size: 1.15rem; font-weight: 700; color: var(--kost-text); line-height: 1.2; }
+.payment-amount-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.15rem;
+    font-size: 0.78rem;
+    color: var(--kost-muted);
+    text-align: right;
+    white-space: nowrap;
+}
+
+.payment-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem 0.9rem;
+    margin: 0;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--kost-border);
+    border-bottom: 1px solid var(--kost-border);
+}
+.payment-meta-item { min-width: 0; }
+.payment-meta-item dt {
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--kost-muted);
+}
+.payment-meta-item dd {
+    margin: 0.15rem 0 0;
+    font-size: 0.85rem;
+    color: var(--kost-text);
+    overflow-wrap: anywhere;
+}
+.payment-proof-btn { padding: 0.15rem 0.5rem; font-size: 0.78rem; }
+
+.payment-note {
+    font-size: 0.8rem;
+    color: var(--kost-muted);
+    background: var(--kost-surface-2);
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.65rem;
+}
+.payment-note-danger { color: var(--kost-danger); background: var(--kost-danger-bg); }
+.payment-note-danger strong { color: inherit; }
+
+.payment-card-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.85rem 1rem;
+    border-top: 1px solid var(--kost-border);
+    background: var(--kost-surface-2);
+}
+.payment-accept-form { width: 100%; }
+.payment-reject-form { display: grid; gap: 0.4rem; width: 100%; }
+
+@media (max-width: 575.98px) {
+    .payment-meta-grid { grid-template-columns: 1fr; }
+    .payment-amount-row { flex-direction: column; }
+    .payment-amount-meta { align-items: flex-start; text-align: left; }
+    .payment-card-header { flex-direction: column; }
+    .payment-status-badge { align-self: flex-start; }
+}
+
+/* ---------- Admin list pages: kartu responsif + filter dinamis ---------- */
+.admin-list-toolbar { padding: 0.85rem 1rem; }
+.admin-status-filters { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.admin-status-filters .btn { display: inline-flex; align-items: center; gap: 0.3rem; }
+.admin-filter-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.2rem;
+    height: 1.2rem;
+    padding: 0 0.3rem;
+    border-radius: 999px;
+    background: var(--kost-surface-2);
+    color: var(--kost-muted);
+    border: 1px solid var(--kost-border);
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1;
+}
+.admin-status-filters .btn.active .admin-filter-count,
+.admin-status-filters .btn:hover .admin-filter-count { background: transparent; color: inherit; border-color: currentColor; }
+
+.admin-kpis .kost-kpi-card { padding: 0.9rem 1rem; min-width: 0; }
+.admin-kpis .kost-kpi-value { font-size: 1.35rem; overflow-wrap: anywhere; }
+.admin-kpis .kost-kpi-label { margin-bottom: 0.15rem; }
+
+.admin-list { margin: 0; }
+.admin-list-item { min-width: 0; }
+
+.admin-list-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.admin-list-card:hover { border-color: var(--kost-navy); }
+.admin-list-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--kost-border);
+    background: var(--kost-surface-2);
+}
+.admin-list-card-title { margin: 0; font-size: 0.98rem; font-weight: 600; line-height: 1.3; color: var(--kost-text); overflow-wrap: anywhere; }
+.admin-list-card-subtitle { margin: 0.2rem 0 0; font-size: 0.8rem; color: var(--kost-muted); overflow-wrap: anywhere; }
+.admin-list-card-body { flex: 1 1 auto; padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.admin-list-card-footer { padding: 0.8rem 1rem; border-top: 1px solid var(--kost-border); background: var(--kost-surface-2); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.admin-list-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+.admin-list-actions form { display: inline-flex; margin: 0; }
+
+.admin-meta-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem 0.9rem; margin: 0; }
+.admin-meta-item { min-width: 0; }
+.admin-meta-item dt { margin: 0; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--kost-muted); }
+.admin-meta-item dd { margin: 0.15rem 0 0; font-size: 0.86rem; color: var(--kost-text); overflow-wrap: anywhere; }
+
+.admin-list-note { font-size: 0.8rem; color: var(--kost-muted); background: var(--kost-surface-2); border-radius: 0.5rem; padding: 0.5rem 0.65rem; overflow-wrap: anywhere; }
+
+.room-card-photo { width: 3.25rem; height: 3.25rem; border-radius: 0.5rem; object-fit: cover; border: 1px solid var(--kost-border); background: var(--kost-surface); flex: 0 0 auto; }
+.room-card-photo-fallback { display: inline-flex; align-items: center; justify-content: center; color: var(--kost-muted); font-size: 1.25rem; }
+.room-card-person { display: flex; align-items: center; gap: 0.65rem; min-width: 0; }
+.room-card-price { font-size: 1.05rem; font-weight: 700; color: var(--kost-text); overflow-wrap: anywhere; }
+
+.booking-status-badge { flex: 0 0 auto; white-space: nowrap; }
+.booking-card-period { font-weight: 600; }
+
+.admin-status-success { background: var(--kost-success-bg); color: var(--kost-success); }
+.admin-status-warning { background: var(--kost-warning-bg); color: var(--kost-warning); }
+.admin-status-danger { background: var(--kost-danger-bg); color: var(--kost-danger); }
+.admin-status-info { background: var(--kost-info-bg); color: var(--kost-info); }
+.admin-status-neutral { background: var(--kost-surface-2); color: var(--kost-muted); border: 1px solid var(--kost-border); }
+
+@media (max-width: 575.98px) {
+    .admin-meta-grid { grid-template-columns: 1fr; }
+    .admin-list-card-header { flex-direction: column; }
+    .booking-status-badge { align-self: flex-start; }
+}
+
+@media print {
+    .report-filter,
+    .admin-list-toolbar,
+    [data-dynamic-list-no-match] { display: none !important; }
+    .admin-list-card { break-inside: avoid; }
 }

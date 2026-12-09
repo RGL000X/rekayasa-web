@@ -28,7 +28,6 @@ class RoomFactory extends Factory
             'available_at' => null,
             'description' => fake()->sentence(),
             'photo' => null,
-            'terms' => null,
         ];
     }
 }

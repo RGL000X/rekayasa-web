@@ -68,6 +68,61 @@ class TenantDashboardTest extends TestCase
     }
 
     /** @test */
+    public function payment_section_and_first_invoice_are_available_on_dashboard(): void
+    {
+        $user = User::factory()->tenant()->create();
+        $room = Room::factory()->create(['monthly_rent' => 1250000, 'status' => Room::STATUS_OCCUPIED]);
+        $resident = Resident::factory()->create([
+            'room_id' => $room->id,
+            'user_id' => $user->id,
+            'status' => Resident::STATUS_ACTIVE,
+            'start_date' => Carbon::today()->format('Y-m-d'),
+        ]);
+
+        $response = $this->actingAs($user)->get(route('tenant.dashboard'));
+
+        $invoice = Invoice::query()->where('resident_id', $resident->id)->firstOrFail();
+
+        $response->assertOk()
+            ->assertSee('Pembayaran')
+            ->assertSee('Bayar / kirim bukti')
+            ->assertSee(route('tenant.payments.create', $invoice), false)
+            ->assertSee('Rp 1.250.000')
+            ->assertSee('Belum dibayar');
+
+        $this->get(route('tenant.dashboard'))->assertOk();
+        $this->assertSame(1, Invoice::query()->where('resident_id', $resident->id)->count());
+    }
+
+    /** @test */
+    public function payment_button_is_hidden_while_payment_is_menunggu_verifikasi(): void
+    {
+        $user = User::factory()->tenant()->create();
+        $room = Room::factory()->create(['status' => Room::STATUS_OCCUPIED]);
+        $resident = Resident::factory()->create([
+            'room_id' => $room->id,
+            'user_id' => $user->id,
+            'status' => Resident::STATUS_ACTIVE,
+            'start_date' => Carbon::today()->format('Y-m-d'),
+        ]);
+
+        $this->actingAs($user)->get(route('tenant.dashboard'))->assertOk();
+        $invoice = Invoice::query()->where('resident_id', $resident->id)->firstOrFail();
+
+        Payment::factory()->create([
+            'invoice_id' => $invoice->id,
+            'user_id' => $user->id,
+            'status' => Payment::STATUS_PENDING,
+            'amount' => $invoice->total_amount,
+        ]);
+
+        $this->actingAs($user)->get(route('tenant.dashboard'))->assertOk()
+            ->assertSee('Menunggu verifikasi')
+            ->assertDontSee('Bayar / kirim bukti')
+            ->assertDontSee(route('tenant.payments.create', $invoice), false);
+    }
+
+    /** @test */
     public function shows_overdue_alert_when_overdue(): void
     {
         Invoice::factory()->create(['resident_id' => $this->resident->id, 'total_amount' => 1000000,

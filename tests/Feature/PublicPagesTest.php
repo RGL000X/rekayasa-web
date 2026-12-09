@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Building;
-use App\Models\Facility;
 use App\Models\Room;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -26,8 +25,10 @@ class PublicPagesTest extends TestCase
             ->assertSee('Ketentuan sewa')
             ->assertSee('H+5')
             ->assertSee('Beranda')
-            ->assertSee('Fasilitas')
-            ->assertSee('Lokasi');
+            ->assertSee('Setiap kamar memiliki kamar mandi dan WiFi sendiri.')
+            ->assertSee('Kost tidak menangung listrik, kompor, dan mesin cuci.')
+            ->assertSee('Lokasi')
+            ->assertDontSee('Fasilitas');
     }
 
     /** @test */
@@ -47,9 +48,6 @@ class PublicPagesTest extends TestCase
             'monthly_rent' => 1200000,
             'size' => '3x4',
         ]);
-        Facility::factory()->create(['name' => 'AC', 'category' => Facility::CATEGORY_ROOM]);
-        $room->facilities()->attach(Facility::where('name', 'AC')->first()->id);
-
         $response = $this->get('/');
 
         $response->assertOk()
@@ -58,20 +56,16 @@ class PublicPagesTest extends TestCase
             ->assertSee('Rp 1.200.000')
             ->assertSee('/bulan', false)
             ->assertSee('Tersedia')
-            ->assertSee('AC')
+            ->assertSee('Kamar Mandi Pribadi')
+            ->assertSee('WiFi Pribadi')
             ->assertSee('Ukuran 3x4')
             ->assertSee(url('/kamar/'.$room->id), false);
     }
 
     /** @test */
-    public function facilities_page_is_public(): void
+    public function fasilitas_page_is_removed(): void
     {
-        Facility::factory()->create(['name' => 'WiFi', 'category' => Facility::CATEGORY_SHARED]);
-        Facility::factory()->create(['name' => 'Lemari', 'category' => Facility::CATEGORY_ROOM]);
-
-        $this->get('/fasilitas')->assertOk()
-            ->assertSee('Fasilitas bersama')->assertSee('WiFi')
-            ->assertSee('Fasilitas kamar')->assertSee('Lemari');
+        $this->get('/fasilitas')->assertNotFound();
     }
 
     /** @test */

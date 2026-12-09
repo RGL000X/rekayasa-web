@@ -6,12 +6,13 @@ use App\Models\Complaint;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Resident;
+use App\Services\InvoiceService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
 
 class TenantController extends Controller
 {
-    public function __construct(protected PaymentController $payments) {}
+    public function __construct(protected PaymentController $payments, protected InvoiceService $invoiceService) {}
 
     /** Dashboard penghuni: kamar, tagihan/jatuh tempo, riwayat ringkas, keluhan, notifikasi. */
     public function dashboard(): View
@@ -19,6 +20,19 @@ class TenantController extends Controller
         $user = auth()->user();
 
         $resident = Resident::where('user_id', $user->id)->where('status', Resident::STATUS_ACTIVE)->with('room.building')->first();
+
+        // Pastikan tagihan pertama tersedia di dashboard; periode berikutnya tetap milik scheduler/admin.
+        if ($resident && $resident->start_date->copy()->startOfDay()->lessThanOrEqualTo(Carbon::today())) {
+            $startDate = $resident->start_date->copy()->startOfDay();
+            $hasFirstInvoice = Invoice::query()
+                ->where('resident_id', $resident->id)
+                ->whereDate('period_start', $startDate->format('Y-m-d'))
+                ->exists();
+
+            if (! $hasFirstInvoice) {
+                $this->invoiceService->generateForResident($resident, $startDate);
+            }
+        }
 
         $residentIds = Resident::where('user_id', $user->id)->pluck('id');
 

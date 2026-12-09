@@ -50,6 +50,7 @@ class BookingReviewTest extends TestCase
         $start = Carbon::parse('2026-12-10');
         $booking = Booking::factory()->create(['room_id' => $this->room->id, 'status' => Booking::STATUS_PENDING,
             'start_date' => $start->format('Y-m-d'), 'end_date' => $start->copy()->addMonthNoOverflow()->format('Y-m-d')]);
+        $booking->user->forceFill(['id_card_verified_at' => now()])->save();
 
         $response = $this->actingAs($this->admin)->post(route('admin.bookings.approve', $booking), ['admin_notes' => 'OK']);
 
@@ -66,6 +67,20 @@ class BookingReviewTest extends TestCase
         $this->assertSame(User::ROLE_TENANT, User::find($booking->user_id)->role);
 
         $this->assertDatabaseHas('booking_events', ['booking_id' => $booking->id, 'from_status' => 'pending', 'to_status' => 'approved', 'user_id' => $this->admin->id]);
+    }
+
+    /** @test */
+    public function approving_booking_does_not_make_unverified_calon_penghuni_a_tenant(): void
+    {
+        $booking = Booking::factory()->create(['room_id' => $this->room->id, 'status' => Booking::STATUS_PENDING]);
+
+        $this->actingAs($this->admin)->post(route('admin.bookings.approve', $booking))->assertRedirect();
+
+        $booking->refresh();
+
+        $this->assertSame(Booking::STATUS_APPROVED, $booking->status);       // booking kamar boleh disetujui
+        $this->assertSame(User::ROLE_PROSPECTIVE, $booking->user->fresh()->role); // peran tetap calon penghuni
+        $this->assertNull($booking->user->fresh()->id_card_verified_at);
     }
 
     /** @test */

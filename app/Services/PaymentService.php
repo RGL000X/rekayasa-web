@@ -4,12 +4,14 @@ namespace App\Services;
 
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Models\Resident;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class PaymentService
 {
-    public function __construct(protected NotificationService $notifications) {}
+    public function __construct(protected NotificationService $notifications, protected ResidentService $residents) {}
 
     /**
      * Verifikasi pembayaran oleh admin: pending → accepted/rejected; rejection_reason bila ditolak;
@@ -33,6 +35,7 @@ class PaymentService
             ])->save();
 
             $this->syncInvoiceStatus($payment->invoice_id);
+            $this->reactivateIfPaidOnTime($payment);
 
             // Notifikasi in-app (G.2): pembayaran diterima.
             if ($user = User::find($payment->user_id)) {
@@ -70,6 +73,41 @@ class PaymentService
 
             return $payment->fresh();
         });
+    }
+
+    /** Reaktivasi `deactivated` hanya bila tagihan lunas + dibayar tepat waktu + dalam batas reaktivasi. */
+    protected function reactivateIfPaidOnTime(Payment $payment): void
+    {
+        /** @var Invoice|null $invoice */
+        $invoice = Invoice::query()->with(['resident.room', 'resident.user'])->whereKey($payment->invoice_id)->first();
+        if (! $invoice || $invoice->status !== Invoice::STATUS_PAID) {
+            return;
+        }
+
+        /** @var Resident|null $resident */
+        $resident = $invoice->resident;
+        if (! $resident || $resident->status !== Resident::STATUS_DEACTIVATED) {
+            return;
+        }
+
+        $paidAt = $payment->paid_at;
+        if (! $paidAt) {
+            return;
+        }
+
+        // Tepat waktu / tidak telat: tanggal pembayaran tidak melewati `due_date` tagihan.
+        $dueAt = $invoice->due_date?->copy()->endOfDay();
+        if (! $dueAt || $paidAt->gt($dueAt)) {
+            return;
+        }
+
+        // Reaktivasi hanya dalam batas `reactivation_deadline` (maksimal 2 hari).
+        $reactivationDeadline = $resident->reactivation_deadline;
+        if (! $reactivationDeadline || Carbon::now()->gt($reactivationDeadline)) {
+            return;
+        }
+
+        $this->residents->reactivate($resident);
     }
 
     /** Invoice `paid` bila total pembayaran `accepted` >= total_amount; selain itu `unpaid`. */

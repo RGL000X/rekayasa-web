@@ -20,7 +20,7 @@ class BookingController extends Controller
     {
         $this->authorize('create', Booking::class);
 
-        $room->load(['building', 'facilities']);
+        $room->load('building');
 
         return view('booking.create', ['room' => $room, 'user' => auth()->user()]);
     }

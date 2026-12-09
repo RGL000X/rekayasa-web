@@ -15,11 +15,16 @@ class Resident extends Model
 
     public const STATUS_ENDED = 'ended';
 
+    public const STATUS_DEACTIVATED = 'deactivated';
+
+    public const STATUS_EVICTED = 'evicted';
+
     protected $fillable = [
         'user_id',
         'room_id',
         'start_date',
         'end_date',
+        'reactivation_deadline',
         'status',
         'exit_note',
     ];
@@ -29,6 +34,7 @@ class Resident extends Model
         return [
             'start_date' => 'date',
             'end_date' => 'date',
+            'reactivation_deadline' => 'datetime',
         ];
     }
 

@@ -16,7 +16,7 @@ Pengelolaan Kost Rancang masih dilakukan secara manual dan melalui WhatsApp. Cal
 ## 4. Pengguna
 | Peran | Tujuan dan akses |
 |---|---|
-| Calon penghuni | Menjelajahi kamar/fasilitas, mendaftar dan mengajukan booking. |
+| Calon penghuni | Menjelajahi kamar, mendaftar dan mengajukan booking. |
 | Penghuni | Melihat tagihan, konfirmasi pembayaran, melihat riwayat, notifikasi dan mengajukan keluhan. |
 | Admin/Pemilik kost | Mengelola kamar, penghuni, booking, pembayaran, keluhan, notifikasi dan laporan. |
 

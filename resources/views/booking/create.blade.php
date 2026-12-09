@@ -90,7 +90,7 @@
                 <tbody>
                     <tr><th scope="row" class="fw-normal">Harga sewa</th><td class="text-end">Rp {{ number_format($rent, 0, ',', '.') }}/bulan</td></tr>
                     <tr><th scope="row" class="fw-normal">Komponen biaya</th><td class="text-end">Sewa kamar saja</td></tr>
-                    <tr><th scope="row" class="fw-normal">Token listrik</th><td class="text-end">Dibayar sendiri</td></tr>
+                    <tr><th scope="row" class="fw-normal">Listrik</th><td class="text-end">Tidak ditangung kost</td></tr>
                     <tr><th scope="row" class="fw-normal">Total</th><td class="text-end fw-semibold">Rp {{ number_format($rent, 0, ',', '.') }}/bulan</td></tr>
                     <tr><th scope="row" class="fw-normal">Jatuh tempo tagihan</th><td class="text-end">H+5</td></tr>
                 </tbody>

@@ -58,7 +58,8 @@ class EmKostCoreFlowTest extends TestCase
         $booking = Booking::where('user_id', $prospective->id)->firstOrFail();
         $this->assertSame('pending', $booking->status);
 
-        // --- 3. Admin menyetujui (E.2/E.3) ---
+        // --- 3. Admin memverifikasi KTP + menyetujui (E.2/E.3 + verifikasi pengguna) ---
+        $this->actingAs($admin)->post(route('admin.penghuni.ktp.valid', $prospective))->assertRedirect();
         $this->actingAs($admin)->post(route('admin.bookings.approve', $booking))->assertRedirect();
         $booking->refresh();
         $this->assertSame('approved', $booking->status);
@@ -100,7 +101,7 @@ class EmKostCoreFlowTest extends TestCase
         $this->assertSame('paid', $invoice->fresh()->status);
 
         // --- 7. Keluhan (G.1); kamar otomatis; status Diajukan→Diproses→Selesai ---
-        $this->actingAs($tenant)->post(route('tenant.keluhan.store'), ['title' => 'AC rusak', 'description' => 'Tidak dingin'])->assertRedirect();
+        $this->actingAs($tenant)->post(route('tenant.keluhan.store'), ['title' => 'Kamar Mandi rusak', 'description' => 'Kamar mandi tidak dapat digunakan'])->assertRedirect();
         $complaint = Complaint::where('user_id', $tenant->id)->firstOrFail();
         $this->assertSame($room->id, $complaint->room_id); // kamar otomatis
         $this->actingAs($admin)->put(route('admin.keluhan.update', $complaint), ['status' => 'processing']);

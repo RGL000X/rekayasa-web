@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Building;
-use App\Models\Facility;
 use App\Models\Room;
 use Illuminate\Contracts\View\View;
 
@@ -15,7 +14,7 @@ class PublicController extends Controller
         $buildings = Building::query()->withCount('rooms')->orderBy('name')->get();
 
         $rooms = Room::query()
-            ->with(['building', 'facilities'])
+            ->with('building')
             ->orderByRaw("CASE WHEN status = 'available' THEN 0 ELSE 1 END")
             ->orderBy('number')
             ->get();
@@ -33,7 +32,7 @@ class PublicController extends Controller
     public function rooms(): View
     {
         $rooms = Room::query()
-            ->with(['building', 'facilities'])
+            ->with('building')
             ->orderByRaw("CASE WHEN status = 'available' THEN 0 ELSE 1 END")
             ->orderBy('number')
             ->get();
@@ -44,18 +43,9 @@ class PublicController extends Controller
     /** Detail kamar (D.2, desain §3.2). */
     public function room(Room $room): View
     {
-        $room->load(['building', 'facilities']);
+        $room->load('building');
 
         return view('public.room', ['room' => $room]);
-    }
-
-    /** Fasilitas bersama + fasilitas kamar. */
-    public function facilities(): View
-    {
-        $shared = Facility::query()->where('category', Facility::CATEGORY_SHARED)->orderBy('name')->get();
-        $room = Facility::query()->where('category', Facility::CATEGORY_ROOM)->orderBy('name')->get();
-
-        return view('public.facilities', ['shared' => $shared, 'room' => $room]);
     }
 
     /** Lokasi kost + kontak pemilik. */

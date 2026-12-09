@@ -7,7 +7,10 @@
     <h1 class="h3 mb-0">Kelola Tagihan</h1>
     @can('create', \App\Models\Invoice::class)
         <form action="{{ route('admin.invoices.generate') }}" method="POST"
-            onsubmit="return confirm('Generate tagihan bulanan untuk semua penghuni aktif? Tidak ada tagihan ganda.');">
+            data-confirm="Generate tagihan bulanan untuk semua penghuni aktif? Tidak ada tagihan ganda."
+            data-confirm-title="Generate tagihan"
+            data-confirm-label="Generate tagihan"
+            data-confirm-variant="btn-primary">
             @csrf
             <button type="submit" class="btn btn-primary">Generate Tagihan</button>
         </form>

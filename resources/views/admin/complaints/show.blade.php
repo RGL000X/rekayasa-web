@@ -6,21 +6,24 @@
 <h1 class="h3 mb-1">Keluhan #{{ $complaint->id }}</h1>
 <p class="text-muted small"><a href="{{ route('admin.keluhan.index') }}">← Kembali ke keluhan</a></p>
 
-<div class="card mb-4"><div class="card-body">
-    <table class="table table-sm mb-0"><tbody>
-        <tr><th scope="row" class="fw-normal">Penghuni</th><td>{{ $complaint->user?->name }} ({{ $complaint->user?->email }})</td></tr>
-        <tr><th scope="row" class="fw-normal">Kamar</th><td>{{ $complaint->room?->number }}</td></tr>
-        <tr><th scope="row" class="fw-normal">Judul</th><td>{{ $complaint->title }}</td></tr>
-        <tr><th scope="row" class="fw-normal">Isi</th><td>{{ $complaint->description }}</td></tr>
-        <tr><th scope="row" class="fw-normal">Status</th><td><span class="badge text-bg-secondary">{{ \App\Support\StatusLabels::complaint($complaint->status) }}</span></td></tr>
-    </tbody></table>
+<div class="kost-card mb-4"><div class="p-3">
+    <dl class="admin-meta-grid mb-3">
+        <div class="admin-meta-item"><dt>Penghuni</dt><dd>{{ $complaint->user?->name ?? '—' }} ({{ $complaint->user?->email ?? '—' }})</dd></div>
+        <div class="admin-meta-item"><dt>Kamar</dt><dd>{{ $complaint->room?->number ?? '—' }}</dd></div>
+        <div class="admin-meta-item"><dt>Judul</dt><dd>{{ $complaint->title }}</dd></div>
+        <div class="admin-meta-item"><dt>Status</dt><dd><span class="badge text-bg-secondary">{{ \App\Support\StatusLabels::complaint($complaint->status) }}</span></dd></div>
+    </dl>
+    <div class="admin-list-note"><strong>Isi:</strong> {{ $complaint->description }}</div>
 </div></div>
 
 @can('update', $complaint)
-<div class="card mb-4"><div class="card-body">
+<div class="kost-card mb-4"><div class="p-3">
     <h2 class="h5 mb-3">Perbarui penanganan</h2>
     <form method="POST" action="{{ route('admin.keluhan.update', $complaint) }}" novalidate
-        onsubmit="return confirm('Perbarui status keluhan ini?');">
+        data-confirm="Perbarui status keluhan ini?"
+        data-confirm-title="Perbarui keluhan"
+        data-confirm-label="Perbarui status"
+        data-confirm-variant="btn-primary">
         @csrf @method('PUT')
         <div class="row g-3">
             <div class="col-12 col-md-4">

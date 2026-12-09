@@ -176,6 +176,105 @@ class NotificationTest extends TestCase
     }
 
     /** @test */
+    public function notification_feed_and_menu_show_own_notifications_with_live_popup_hooks(): void
+    {
+        app(NotificationService::class)->send($this->tenant, 'payment_accepted', 'Pembayaran diterima', 'Tagihan sudah diverifikasi.', route('tenant.payments'));
+        app(NotificationService::class)->send($this->tenant, 'reminder_h1', 'Tagihan jatuh tempo', 'Sisa 1 hari.', route('tenant.payments.create', ['invoice' => 1]));
+        app(NotificationService::class)->send(User::factory()->tenant()->create(), 'test', 'Milik orang lain', 'Rahasia');
+
+        $notification = DatabaseNotification::where('notifiable_id', $this->tenant->id)->get()
+            ->first(fn (DatabaseNotification $item): bool => data_get($item->data, 'title') === 'Pembayaran diterima');
+
+        $this->assertInstanceOf(DatabaseNotification::class, $notification);
+
+        $response = $this->actingAs($this->tenant)->getJson(route('notifications.feed'))->assertOk();
+        $response->assertJsonPath('unreadCount', 2)
+            ->assertJsonCount(2, 'notifications')
+            ->assertJsonFragment(['title' => 'Pembayaran diterima'])
+            ->assertJsonFragment(['title' => 'Tagihan jatuh tempo'])
+            ->assertJsonMissing(['title' => 'Milik orang lain']);
+
+        $this->actingAs($this->tenant)->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('data-notification-root', false)
+            ->assertSee('data-notification-toggle', false)
+            ->assertSee('data-notification-list', false)
+            ->assertSee('notificationToasts', false)
+            ->assertSee('Pembayaran diterima')
+            ->assertSee('id="profileDropdown"', false)
+            ->assertSee('id="notificationModal"', false)
+            ->assertSee('data-notification-toggle', false)
+            ->assertSee('data-notification-close', false)
+            ->assertSee('bi-x-lg', false)
+            ->assertSee('Notifikasi')
+            ->assertDontSee('Besarkan')
+            ->assertDontSee('Kecilkan')
+            ->assertSee(route('notifications.open', $notification->id), false);
+    }
+
+    /** @test */
+    public function opening_notification_marks_read_and_redirects_to_its_safe_target(): void
+    {
+        app(NotificationService::class)->send($this->tenant, 'payment_accepted', 'Pembayaran diterima', 'Lunas', route('tenant.payments'));
+        $notification = DatabaseNotification::where('notifiable_id', $this->tenant->id)->firstOrFail();
+
+        $response = $this->actingAs($this->tenant)->post(route('notifications.open', $notification->id));
+
+        $response->assertRedirect(route('tenant.payments'));
+        $this->assertNotNull($notification->fresh()->read_at);
+    }
+
+    /** @test */
+    public function opening_notification_without_link_stays_on_current_page(): void
+    {
+        app(NotificationService::class)->send($this->tenant, 'test', 'X', 'Y');
+        $notification = DatabaseNotification::where('notifiable_id', $this->tenant->id)->firstOrFail();
+
+        $this->actingAs($this->tenant)->from(route('tenant.dashboard'))->post(route('notifications.open', $notification->id))
+            ->assertRedirect(route('tenant.dashboard'));
+    }
+
+    /** @test */
+    public function opening_notification_rejects_external_or_unsafe_targets(): void
+    {
+        foreach (['https://evil.example/phish', 'javascript:alert(1)', '//evil.example/path'] as $link) {
+            app(NotificationService::class)->send($this->tenant, 'test', 'X', 'Y', $link);
+        }
+
+        $notifications = DatabaseNotification::where('notifiable_id', $this->tenant->id)->get();
+
+        foreach ($notifications as $notification) {
+            $this->actingAs($this->tenant)->post(route('notifications.open', $notification->id))
+                ->assertRedirect(route('tenant.dashboard'));
+        }
+    }
+
+    /** @test */
+    public function admin_is_not_sent_to_tenant_pages_for_old_or_misdirected_notifications(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $adminNotifications = app(NotificationService::class);
+
+        $adminNotifications->send($admin, 'test', 'Dashboard', 'X', route('tenant.dashboard', [], false));
+        $adminNotifications->send($admin, 'test', 'Keluhan', 'X', route('tenant.keluhan.show', ['complaint' => 123], false));
+        $adminNotifications->send($admin, 'test', 'Pembayaran', 'X', route('tenant.payments', [], false));
+
+        $notifications = DatabaseNotification::where('notifiable_id', $admin->id)->get();
+
+        $expectedTargets = [
+            'Dashboard' => route('admin.dashboard', [], false),
+            'Keluhan' => route('admin.keluhan.show', ['complaint' => 123], false),
+            'Pembayaran' => route('admin.pembayaran.index', [], false),
+        ];
+
+        foreach ($notifications as $notification) {
+            $title = data_get($notification->data, 'title');
+            $this->actingAs($admin)->post(route('notifications.open', $notification->id))
+                ->assertRedirect($expectedTargets[$title]);
+        }
+    }
+
+    /** @test */
     public function cannot_mark_read_others_notification(): void
     {
         $other = User::factory()->tenant()->create();
@@ -183,6 +282,17 @@ class NotificationTest extends TestCase
         $notification = DatabaseNotification::where('notifiable_id', $other->id)->firstOrFail();
 
         $this->actingAs($this->tenant)->post(route('notifications.read', $notification->id))->assertForbidden();
+    }
+
+    /** @test */
+    public function cannot_open_others_notification(): void
+    {
+        $other = User::factory()->tenant()->create();
+        app(NotificationService::class)->send($other, 'test', 'X', 'Y', route('tenant.dashboard'));
+        $notification = DatabaseNotification::where('notifiable_id', $other->id)->firstOrFail();
+
+        $this->actingAs($this->tenant)->post(route('notifications.open', $notification->id))->assertForbidden();
+        $this->assertNull($notification->fresh()->read_at);
     }
 
     /** @test */

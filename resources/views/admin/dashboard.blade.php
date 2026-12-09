@@ -4,7 +4,7 @@
 @section('page_title', 'Dashboard')
 
 @php
-    $roomLabels = ['available'=>'Tersedia','booked'=>'Terbooking','occupied'=>'Terisi','maintenance'=>'Perbaikan'];
+    $roomLabels = ['available'=>'Tersedia','booked'=>'Dipesan','occupied'=>'Terisi','maintenance'=>'Perbaikan'];
 @endphp
 
 @section('content')
@@ -17,6 +17,7 @@
     <div class="d-flex flex-wrap gap-2">
         <a href="{{ route('admin.penghuni.index') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-people kost-icon" aria-hidden="true"></i> Kelola penghuni</a>
         <a href="{{ route('admin.kamar.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-door-open kost-icon" aria-hidden="true"></i> Kelola kamar</a>
+        <a href="{{ route('admin.kamar.create', ['return_to' => 'dashboard']) }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-circle kost-icon" aria-hidden="true"></i> Tambah kamar</a>
         <a href="{{ route('admin.laporan.index') }}" class="btn btn-primary btn-sm"><i class="bi bi-graph-up-arrow kost-icon" aria-hidden="true"></i> Laporan keuangan</a>
     </div>
 </div>

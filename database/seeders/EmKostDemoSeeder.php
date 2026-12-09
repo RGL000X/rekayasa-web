@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\Building;
 use App\Models\Complaint;
-use App\Models\Facility;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Resident;
@@ -32,23 +31,20 @@ class EmKostDemoSeeder extends Seeder
             ],
         );
 
-        $building = Building::query()->updateOrCreate(
-            ['name' => 'Kost Rancang'],
+        $buildings = collect([
+            ['name' => 'Gedung A', 'address' => 'Jalan Contoh No. 1, Kota Contoh'],
+            ['name' => 'Gedung B', 'address' => 'Jalan Contoh No. 2, Kota Contoh'],
+            ['name' => 'Gedung C', 'address' => 'Jalan Contoh No. 3, Kota Contoh'],
+        ])->map(fn (array $data): Building => Building::query()->updateOrCreate(
+            ['name' => $data['name']],
             [
-                'address' => 'Jalan Contoh No. 1, Kota Contoh',
-                'description' => 'Kost Rancang — data demo.',
+                'address' => $data['address'],
+                'description' => 'Kost Rancang — '.$data['name'].' (data demo).',
             ],
-        );
+        ));
 
-        $roomFacilities = collect(['AC', 'Kamar Mandi Dalam', 'Meja Belajar', 'Lemari'])
-            ->map(fn (string $name) => Facility::query()->firstOrCreate(
-                ['name' => $name, 'category' => Facility::CATEGORY_ROOM],
-            ));
-
-        collect(['WiFi', 'Dapur Bersama', 'Mesin Cuci', 'Parkir'])
-            ->each(fn (string $name) => Facility::query()->firstOrCreate(
-                ['name' => $name, 'category' => Facility::CATEGORY_SHARED],
-            ));
+        /** @var Building $building */
+        $building = $buildings->first();
 
         $rents = ['A01' => 1200000, 'A02' => 1200000, 'B01' => 1000000, 'B02' => 1000000];
 
@@ -63,8 +59,6 @@ class EmKostDemoSeeder extends Seeder
                     'description' => "Kamar {$number} — data demo.",
                 ],
             );
-
-            $room->facilities()->syncWithoutDetaching($roomFacilities->pluck('id')->all());
         }
 
         // Penghuni demo + tagihan + keluhan (semua data fiktif).

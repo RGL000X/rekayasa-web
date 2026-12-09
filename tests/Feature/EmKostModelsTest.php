@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Booking;
 use App\Models\Complaint;
-use App\Models\Facility;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Resident;
@@ -18,16 +17,11 @@ class EmKostModelsTest extends TestCase
     use RefreshDatabase;
 
     /** @test */
-    public function room_belongs_to_building_and_syncs_facilities(): void
+    public function room_belongs_to_building(): void
     {
         $room = Room::factory()->create();
-        $facility = Facility::factory()->create();
-
-        $room->facilities()->attach($facility);
 
         $this->assertTrue($room->building->rooms->contains($room));
-        $this->assertTrue($room->facilities->contains($facility));
-        $this->assertTrue($facility->rooms->contains($room));
     }
 
     /** @test */

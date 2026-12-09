@@ -53,6 +53,8 @@ class StatusLabels
     private const RESIDENT_LABELS = [
         'active' => 'Aktif',
         'ended' => 'Berakhir',
+        'deactivated' => 'Nonaktifkan',
+        'evicted' => 'Diusir',
     ];
 
     /** @var array<string, string> */
@@ -141,19 +143,9 @@ class StatusLabels
         };
     }
 
-    public static function facilityCategory(?string $category): string
-    {
-        return match ($category) {
-            'room' => 'Kamar',
-            'shared' => 'Bersama',
-            null, '' => '—',
-            default => 'Tidak diketahui',
-        };
-    }
-
     public static function verification(bool $verified): string
     {
-        return $verified ? 'Diverifikasi' : 'Belum diverifikasi';
+        return $verified ? 'Sudah diverifikasi' : 'Belum diverifikasi';
     }
 
     public static function ktp(bool $uploaded): string

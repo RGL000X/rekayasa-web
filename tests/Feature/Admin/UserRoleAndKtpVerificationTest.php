@@ -22,70 +22,54 @@ class UserRoleAndKtpVerificationTest extends TestCase
     }
 
     /** @test */
-    public function admin_sees_indonesian_roles_with_status_colors_and_can_change_roles(): void
+    public function admin_sees_indonesian_roles_with_status_colors_without_direct_role_change(): void
     {
         $prospective = User::factory()->prospective()->create(['name' => 'Calon Satu']);
         $tenant = User::factory()->tenant()->create(['name' => 'Penghuni Satu']);
-        $otherAdmin = User::factory()->admin()->create(['name' => 'Admin Lain']);
 
         $response = $this->actingAs($this->admin)->get(route('admin.penghuni.index'))->assertOk();
 
         $response->assertSee($prospective->name)
             ->assertSee($tenant->name)
-            ->assertSee($otherAdmin->name)
-            ->assertSee('Calon penghuni')
+            ->assertSee('Calon Penghuni')
             ->assertSee('Penghuni')
             ->assertSee('Admin')
             ->assertSee('text-bg-warning', false)
             ->assertSee('text-bg-success', false)
-            ->assertSee('text-bg-primary', false)
-            ->assertSee('value="prospective"', false)
-            ->assertSee('value="tenant"', false)
-            ->assertSee('value="admin"', false);
+            ->assertDontSee('Simpan peran')
+            ->assertDontSee('name="role"', false)
+            ->assertDontSee('role-'.$prospective->id, false);
+    }
 
-        $user = User::factory()->prospective()->create();
+    /** @test */
+    public function admin_cannot_change_own_role_directly_or_through_ktp_verification(): void
+    {
+        Storage::fake('local');
 
-        foreach ([User::ROLE_PROSPECTIVE, User::ROLE_TENANT, User::ROLE_ADMIN] as $role) {
-            $this->actingAs($this->admin)
-                ->post(route('admin.penghuni.role.update', $user), ['role' => $role])
-                ->assertRedirect(route('admin.penghuni.index'));
-
-            $this->assertSame($role, $user->fresh()->role);
-        }
+        $this->admin->forceFill(['id_card_path' => 'id-cards/admin-ktp.png'])->save();
+        Storage::disk('local')->put($this->admin->id_card_path, $this->png());
 
         $this->actingAs($this->admin)
-            ->post(route('admin.penghuni.role.update', $user), ['role' => 'superadmin'])
-            ->assertSessionHasErrors('role');
+            ->post('/admin/penghuni/'.$this->admin->id.'/role', ['role' => User::ROLE_PROSPECTIVE])
+            ->assertNotFound();
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.penghuni.ktp.valid', $this->admin))
+            ->assertRedirect(route('admin.penghuni.index'));
+
+        $this->assertSame(User::ROLE_ADMIN, $this->admin->fresh()->role);
     }
 
     /** @test */
-    public function only_admin_can_change_roles(): void
+    public function ktp_verification_action_is_only_rendered_for_calon_penghuni(): void
     {
-        $user = User::factory()->prospective()->create();
-
-        $this->actingAs(User::factory()->tenant()->create())
-            ->post(route('admin.penghuni.role.update', $user), ['role' => User::ROLE_ADMIN])
-            ->assertForbidden();
-
-        $this->assertSame(User::ROLE_PROSPECTIVE, $user->fresh()->role);
-    }
-
-    /** @test */
-    public function verification_button_changes_from_verifikasi_to_lihat_when_verified(): void
-    {
-        $user = User::factory()->prospective()->create(['name' => 'Calon KTP']);
+        $user = User::factory()->tenant()->create(['name' => 'Calon KTP']);
 
         $this->actingAs($this->admin)->get(route('admin.penghuni.index'))
             ->assertOk()
-            ->assertSee('aria-label="Verifikasi data dan KTP Calon KTP"', false)
-            ->assertDontSee('aria-label="Lihat data dan KTP Calon KTP"', false);
-
-        $user->forceFill(['id_card_verified_at' => now()])->save();
-
-        $this->actingAs($this->admin)->get(route('admin.penghuni.index'))
-            ->assertOk()
-            ->assertSee('aria-label="Lihat data dan KTP Calon KTP"', false)
-            ->assertDontSee('aria-label="Verifikasi data dan KTP Calon KTP"', false);
+            ->assertSee('aria-label="Lihat Detail Calon KTP"', false)
+            ->assertDontSee('aria-label="Verifikasi data dan KTP Calon KTP"', false)
+            ->assertDontSee('Verifikasi KTP', false);
     }
 
     /** @test */

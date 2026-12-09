@@ -21,6 +21,15 @@ class User extends Authenticatable
     /** Admin/pemilik kost. */
     public const ROLE_ADMIN = 'admin';
 
+    /** Verifikasi KTP menunggu keputusan admin. */
+    public const ID_CARD_VERIFICATION_PENDING = 'menunggu';
+
+    /** KTP ditolak admin; calon penghuni perlu memeriksa data. */
+    public const ID_CARD_VERIFICATION_REJECTED = 'ditolak';
+
+    /** KTP diterima admin. */
+    public const ID_CARD_VERIFICATION_ACCEPTED = 'diterima';
+
     /**
      * The attributes that are mass assignable.
      *

@@ -54,13 +54,16 @@ class AccessibilityTest extends TestCase
     }
 
     /** @test */
-    public function tables_are_responsive_and_status_not_only_color(): void
+    public function lists_are_responsive_and_status_not_only_color(): void
     {
         $admin = User::factory()->admin()->create();
         $room = Room::factory()->create(['building_id' => Building::factory()->create()->id, 'status' => Room::STATUS_AVAILABLE]);
 
         $html = $this->actingAs($admin)->get(route('admin.kamar.index'))->assertOk()->getContent();
-        $this->assertStringContainsString('table-responsive', $html); // tabel responsif
+        $this->assertStringContainsString('data-dynamic-list', $html); // daftar responsif + filter
+        $this->assertStringContainsString('admin-data-table', $html);
+        $this->assertStringContainsString('admin-data-table-wrap', $html);
+        $this->assertStringNotContainsString('table-responsive', $html);
         // status ada teks, tidak hanya warna badge
         $this->assertStringContainsString('badge', $html);
         $this->assertStringContainsString(StatusLabels::room($room->status), $html);
@@ -87,7 +90,11 @@ class AccessibilityTest extends TestCase
         $this->assertStringContainsString('Alasan penolakan (wajib)', $html);
         $this->assertStringContainsString('aria-label="Alasan penolakan (wajib)"', $html);
         $this->assertStringNotContainsString('prompt(', $html); // tidak memakai JS prompt
-        $this->assertStringContainsString('confirm(', $html);   // konfirmasi aksi penting
+        $this->assertStringContainsString('data-confirm="Tolak pembayaran ini?"', $html); // konfirmasi aksi penting
+        $this->assertStringContainsString('id="confirmModal"', $html);
+        $this->assertStringContainsString('id="confirmModalMessage"', $html);
+        $this->assertStringContainsString('id="confirmModalSubmit"', $html);
+        $this->assertStringNotContainsString('onsubmit="return confirm', $html);
     }
 
     /** @test */

@@ -6,7 +6,7 @@ Sistem informasi pengelolaan **Kost Rancang** berbasis **Laravel 11 / PHP 8.2** 
 
 ## Fitur (terimplementasi)
 
-- **Publik/D.1–D.2:** beranda `/`, katalog `/kamar`, detail `/kamar/{id}`, `/fasilitas`, `/lokasi`; navbar; data tersimpan; `Rp`/tanggal lokal.
+- **Publik/D.1–D.2:** beranda `/`, katalog `/kamar`, detail `/kamar/{id}`, `/lokasi`; navbar; data tersimpan; `Rp`/tanggal lokal.
 - **Akun/C.1–C.2:** registrasi (nama,email,WhatsApp,alamat,password,**KTP privat**), login, logout, reset password (email token); **peran `prospective`/`tenant`/`admin`**; otorisasi `auth`+`guest`+`role`+**Policy**+`Gate::before`; CSRF; mass-assignment ketat; rate-limit login; file privat.
 - **Booking/E.1–E.3:** pengajuan `/kamar/{id}/booking`; **cek bentrok `[start,end)`**; masa minimal 1 bulan; admin **approve/reject** transaksional + anti-ganda + re-cek; **konflik pending auto-ditolak**; `booking_events`; **penghuni `resident` + room↔user konsisten**; admin `/admin/penghuni`.
 - **Tagihan/Pembayaran/F.1–F.4:** `invoices` bulanan dari tanggal mulai, **sewa kamar saja**, **jatuh tempo H+5**, tidak duplikat; `kost:generate-invoices`; konfirmasi **transfer + tunai**, bukti privat; admin **verifikasi**; riwayat; status.
@@ -95,7 +95,7 @@ Dari `php artisan db:seed` (**`EmKostDemoSeeder` + `DatabaseSeeder`; data fiktif
 | `penghuni@kostrancang.test` | `password` | penghuni |
 | `test@example.com` | `password` | calon penghuni |
 
-Data demo: Kost Rancang, kamar A01/A02/B01/B02, fasilitas, resident, invoice, keluhan. **Tidak ada data pribadi nyata; KTP/bukti bayar tidak di-seed.** Ganti password & hapus akun demo di produksi.
+Data demo: Kost Rancang, 3 gedung, kamar A01/A02/B01/B02, kamar mandi + WiFi, resident, invoice, keluhan. **Tidak ada data pribadi nyata; KTP/bukti bayar tidak di-seed.** Ganti password & hapus akun demo di produksi.
 
 ## Keamanan & privasi (ringkas; I.1)
 

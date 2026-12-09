@@ -66,34 +66,51 @@
         @error('description')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
 
-    <div class="col-12 col-md-6">
-        <label for="photo" class="form-label">Foto (path/URL)</label>
-        <input type="text" name="photo" id="photo" value="{{ old('photo', $room->photo ?? '') }}"
-            class="form-control @error('photo') is-invalid @enderror" maxlength="2048">
-        <div class="form-text">Opsional. Foto kamar tidak berisi data sensitif.</div>
+    <div class="col-12">
+        <label for="photo" class="form-label">Foto kamar</label>
+
+        <div class="card bg-body-tertiary mb-2">
+            <div class="card-body p-3">
+                <div class="row g-3 align-items-center">
+                    <div class="col-12 col-md-4">
+                        <img src="{{ asset('images/template-foto-kamar.svg') }}"
+                            alt="Contoh komposisi foto kamar horizontal" class="img-fluid rounded border bg-white">
+                    </div>
+                    <div class="col-12 col-md-8">
+                        <p class="small text-muted mb-2">
+                            Gunakan foto horizontal <strong>4:3</strong> dari pintu masuk. Pastikan seluruh kamar,
+                            tempat tidur, kamar mandi, dan jendela terlihat dengan jelas. Jangan sertakan data pribadi.
+                        </p>
+                        <a href="{{ asset('images/template-foto-kamar.svg') }}" class="small" download="template-foto-kamar.svg">
+                            Unduh template panduan foto kamar
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (isset($room) && $room->photo)
+            <div class="mb-2">
+                <div class="form-text mb-1">Foto saat ini</div>
+                <img src="{{ $room->photo }}" alt="Foto kamar {{ $room->number }}" class="img-fluid rounded border mw-100 h-auto">
+                <div class="form-text">Pilih file baru untuk mengganti. Kosongkan untuk mempertahankan foto saat ini.</div>
+            </div>
+        @endif
+
+        <input type="file" name="photo" id="photo" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+            class="form-control @error('photo') is-invalid @enderror">
+        <div class="form-text">
+            Opsional. JPG, JPEG, PNG, atau WebP; maksimal 5 MB. Foto kamar tidak berisi data sensitif.
+        </div>
         @error('photo')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
 
-    <div class="col-12 col-md-6">
-        <label for="terms" class="form-label">Ketentuan khusus</label>
-        <input type="text" name="terms" id="terms" value="{{ old('terms', $room->terms ?? '') }}"
-            class="form-control @error('terms') is-invalid @enderror" maxlength="1000">
-        @error('terms')<div class="invalid-feedback">{{ $message }}</div>@enderror
-    </div>
-
     <div class="col-12">
-        <label class="form-label">Fasilitas kamar</label>
-        <div class="row row-cols-2 row-cols-md-3 g-2">
-            @foreach ($facilities as $facility)
-                <div class="col">
-                    <div class="form-check">
-                        <input type="checkbox" name="facilities[]" value="{{ $facility->id }}"
-                            id="facility-{{ $facility->id }}" class="form-check-input"
-                            @checked(in_array($facility->id, (array) old('facilities', isset($room) ? $room->facilities->pluck('id')->all() : []), false))>
-                        <label class="form-check-label" for="facility-{{ $facility->id }}">{{ $facility->name }}</label>
-                    </div>
-                </div>
-            @endforeach
+        <div class="alert alert-info mb-0" role="note">
+            <strong>Fasilitas kamar</strong>
+            <p class="mb-1">Kamar Mandi Pribadi + WiFi Pribadi sudah tersedia di setiap kamar.</p>
+            <p class="mb-1">Kost tidak menangung listrik, kompor, dan mesin cuci.</p>
+            <p class="mb-0">Selain ketiga itu, penghuni menyediakan barang keperluan sendiri.</p>
         </div>
     </div>
 </div>

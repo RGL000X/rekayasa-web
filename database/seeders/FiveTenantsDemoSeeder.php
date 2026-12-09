@@ -27,8 +27,8 @@ class FiveTenantsDemoSeeder extends Seeder
         $admin = User::where('role', User::ROLE_ADMIN)->first();
 
         $building = Building::query()->firstOrCreate(
-            ['name' => 'Kost Rancang'],
-            ['address' => 'Jalan Contoh No. 1, Kota Contoh', 'description' => 'Kost Rancang — data demo.'],
+            ['name' => 'Gedung A'],
+            ['address' => 'Jalan Contoh No. 1, Kota Contoh', 'description' => 'Kost Rancang — Gedung A (data demo).'],
         );
 
         $names = ['Penghuni Satu', 'Penghuni Dua', 'Penghuni Tiga', 'Penghuni Empat', 'Penghuni Lima'];

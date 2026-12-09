@@ -35,20 +35,26 @@
         </div></div>
     </div>
 
-    {{-- Card tagihan aktif --}}
+    {{-- Pembayaran + tagihan aktif --}}
     <div class="col-12 col-lg-6">
         <div class="card h-100"><div class="card-body">
-            <h2 class="h5">Tagihan aktif</h2>
+            <h2 class="h5">Pembayaran</h2>
             @if ($activeInvoice)
+                <h3 class="h6 text-muted">Tagihan aktif</h3>
                 <p class="mb-1">Periode {{ $activeInvoice->period_start->format('d/m/Y') }} — {{ $activeInvoice->period_end->format('d/m/Y') }}</p>
                 <p class="mb-1">Total <strong>Rp {{ number_format((float) $activeInvoice->total_amount, 0, ',', '.') }}</strong> · jatuh tempo {{ $activeInvoice->due_date->format('d/m/Y') }}</p>
                 <p class="mb-3">
                     <span class="badge text-bg-warning">{{ \App\Support\StatusLabels::paymentFlow($invoiceStatus) }}</span>
                 </p>
-                <a href="{{ route('tenant.payments.create', $activeInvoice) }}" class="btn btn-primary btn-sm">Bayar / kirim bukti</a>
+                @if (in_array($invoiceStatus, ['belum_dibayar', 'terlambat', 'ditolak'], true))
+                    <a href="{{ route('tenant.payments.create', $activeInvoice) }}" class="btn btn-primary btn-sm me-2">Bayar / kirim bukti</a>
+                @elseif ($invoiceStatus === 'menunggu_verifikasi')
+                    <p class="small text-muted mb-0">Pembayaran sudah dikirim; menunggu verifikasi admin.</p>
+                @endif
                 <a href="{{ route('tenant.payments') }}" class="btn btn-outline-secondary btn-sm">Semua tagihan</a>
             @else
-                <p class="text-muted mb-0">Tidak ada tagihan aktif.</p>
+                <p class="text-muted mb-1">Tidak ada tagihan aktif.</p>
+                <a href="{{ route('tenant.payments') }}" class="btn btn-outline-secondary btn-sm">Semua tagihan</a>
             @endif
         </div></div>
     </div>
@@ -102,7 +108,7 @@
 
         {{-- Card notifikasi terbaru --}}
         <div class="card"><div class="card-body">
-            <div class="d-flex justify-content-between"><h2 class="h5">Notifikasi terbaru</h2><a href="{{ route('notifications.index') }}" class="small">Lihat semua</a></div>
+            <div class="d-flex justify-content-between"><h2 class="h5">Notifikasi terbaru</h2><a href="#notificationModal" class="small" data-bs-toggle="modal">Notifikasi</a></div>
             @if ($notifications->isEmpty())
                 <p class="text-muted small mb-0">Belum ada notifikasi.</p>
             @else

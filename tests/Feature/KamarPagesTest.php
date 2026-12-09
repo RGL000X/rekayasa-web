@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Building;
-use App\Models\Facility;
 use App\Models\Room;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -44,8 +43,6 @@ class KamarPagesTest extends TestCase
             'building_id' => $building->id, 'number' => 'B02', 'monthly_rent' => 1500000,
             'status' => Room::STATUS_AVAILABLE, 'available_at' => '2026-12-15', 'description' => 'Kamar nyaman.',
         ]);
-        $room->facilities()->attach(Facility::factory()->create(['name' => 'AC'])->id);
-
         $response = $this->get(route('kamar.show', $room));
 
         $response->assertOk()
@@ -61,7 +58,8 @@ class KamarPagesTest extends TestCase
             ->assertSee('Hubungi Pemilik')
             ->assertSee('Ketentuan')
             ->assertSee('Deskripsi')->assertSee('Kamar nyaman.')
-            ->assertSee('Fasilitas kamar')->assertSee('AC')
+            ->assertSee('Fasilitas kamar')->assertSee('Kamar Mandi Pribadi')->assertSee('WiFi Pribadi')
+            ->assertSee('Kost tidak menangung listrik, kompor, dan mesin cuci.')
             ->assertSee('Lokasi')->assertSee('Jalan Contoh 1');
     }
 

@@ -6,14 +6,17 @@
 <h1 class="h3 mb-3">Booking #{{ $booking->id }}</h1>
 <p class="text-muted small"><a href="{{ route('admin.bookings.index') }}">← Kembali ke pemesanan</a></p>
 
-<div class="card mb-4"><div class="card-body">
-    <table class="table table-sm mb-0"><tbody>
-        <tr><th scope="row" class="fw-normal">Kamar</th><td>{{ $booking->room?->number }} — {{ $booking->room?->building?->name }}</td></tr>
-        <tr><th scope="row" class="fw-normal">Calon penghuni</th><td>{{ $booking->user?->name }} ({{ $booking->user?->email }})</td></tr>
-        <tr><th scope="row" class="fw-normal">Mulai / selesai</th><td>{{ $booking->start_date->format('d/m/Y') }} — {{ $booking->end_date?->format('d/m/Y') ?? '—' }}</td></tr>
-        <tr><th scope="row" class="fw-normal">Status</th><td><span class="badge text-bg-secondary">{{ \App\Support\StatusLabels::booking($booking->status) }}</span></td></tr>
-        <tr><th scope="row" class="fw-normal">Catatan admin</th><td>{{ $booking->admin_notes ?? '—' }}</td></tr>
-    </tbody></table>
+<div class="kost-card mb-4"><div class="p-3">
+    <dl class="admin-meta-grid mb-0">
+        <div class="admin-meta-item"><dt>Kamar</dt><dd>{{ $booking->room?->number ?? '—' }} — {{ $booking->room?->building?->name ?? '—' }}</dd></div>
+        <div class="admin-meta-item"><dt>Calon penghuni</dt><dd>{{ $booking->user?->name ?? '—' }} ({{ $booking->user?->email ?? '—' }})</dd></div>
+        <div class="admin-meta-item"><dt>Mulai</dt><dd>{{ $booking->start_date?->format('d/m/Y') ?? '—' }}</dd></div>
+        <div class="admin-meta-item"><dt>Selesai</dt><dd>{{ $booking->end_date?->format('d/m/Y') ?? '—' }}</dd></div>
+        <div class="admin-meta-item"><dt>Status</dt><dd><span class="badge text-bg-secondary">{{ \App\Support\StatusLabels::booking($booking->status) }}</span></dd></div>
+        <div class="admin-meta-item"><dt>Direview</dt><dd>{{ $booking->reviewed_at?->format('d/m/Y H:i') ?? '—' }}</dd></div>
+    </dl>
+    @if ($booking->reviewedBy?->name)<div class="admin-list-note mt-3">Direview oleh {{ $booking->reviewedBy->name }}</div>@endif
+    @if ($booking->admin_notes)<div class="admin-list-note mt-3"><strong>Catatan admin:</strong> {{ $booking->admin_notes }}</div>@endif
 </div></div>
 
 <h2 class="h5">Riwayat perubahan status</h2>

@@ -13,3 +13,6 @@ Schedule::command('kost:generate-invoices')->daily();
 
 // Pengingat jatuh tempo in-app H-3/H-1/terlambat; tidak duplikat. (G.2)
 Schedule::command('kost:remind-due-payments')->daily();
+
+// Nonaktifkan temporary: lepas kamar bila tidak reaktivasi dalam maksimal 2 hari.
+Schedule::command('kost:release-expired-reactivation')->hourly();

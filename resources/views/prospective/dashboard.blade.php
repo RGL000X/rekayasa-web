@@ -27,7 +27,7 @@
 
 <div class="d-flex gap-2 mb-4">
     <a href="{{ route('kamar.index') }}" class="btn btn-primary">Cari Kamar</a>
-    <a href="{{ route('notifications.index') }}" class="btn btn-outline-secondary">Notifikasi</a>
+    <a href="#notificationModal" class="btn btn-outline-secondary" data-bs-toggle="modal">Notifikasi</a>
 </div>
 
 <h2 class="h5 mb-3">Pengajuan booking kamu</h2>

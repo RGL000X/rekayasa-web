@@ -54,7 +54,8 @@ class AdminDashboardTest extends TestCase
         $response->assertOk()
             ->assertSee('Dashboard Admin/Pemilik')
             // sidebar
-            ->assertSee('Kamar')->assertSee('Fasilitas')->assertSee('Penghuni')->assertSee('Pemesanan')->assertSee('Pembayaran')->assertSee('Keluhan')->assertSee('Laporan keuangan')
+            ->assertSee('Kamar')->assertSee('Penghuni')->assertSee('Pemesanan')->assertSee('Pembayaran')->assertSee('Keluhan')->assertSee('Laporan keuangan')
+            ->assertDontSee('Fasilitas')
             // KPI
             ->assertSee('Penghuni aktif')->assertSee('Calon penghuni')->assertSee('Pemesanan menunggu')->assertSee('Pembayaran menunggu')->assertSee('Keluhan terbuka')
             // ketersediaan kamar

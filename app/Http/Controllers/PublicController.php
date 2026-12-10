@@ -13,18 +13,50 @@ class PublicController extends Controller
     {
         $buildings = Building::query()->withCount('rooms')->orderBy('name')->get();
 
-        $rooms = Room::query()
-            ->with('building')
-            ->orderByRaw("CASE WHEN status = 'available' THEN 0 ELSE 1 END")
-            ->orderBy('number')
-            ->get();
+        $roomCount = Room::query()->count();
+        $availableRooms = Room::query()->where('status', Room::STATUS_AVAILABLE);
+        $availableCount = (clone $availableRooms)->count();
+        $featuredRoomGroups = collect();
+
+        if ($availableCount > 0) {
+            $cheapest = (clone $availableRooms)
+                ->with('building')
+                ->orderBy('monthly_rent')
+                ->orderBy('number')
+                ->first();
+
+            if ($cheapest) {
+                $featuredRoomGroups->push(['label' => 'Harga murah', 'room' => $cheapest]);
+            }
+
+            $middle = (clone $availableRooms)
+                ->with('building')
+                ->orderBy('monthly_rent')
+                ->orderBy('number')
+                ->offset(intdiv($availableCount - 1, 2))
+                ->first();
+
+            if ($middle && ! $featuredRoomGroups->contains(fn (array $group): bool => $group['room']->is($middle))) {
+                $featuredRoomGroups->push(['label' => 'Harga menengah', 'room' => $middle]);
+            }
+
+            $mostExpensive = (clone $availableRooms)
+                ->with('building')
+                ->orderByDesc('monthly_rent')
+                ->orderBy('number')
+                ->first();
+
+            if ($mostExpensive && ! $featuredRoomGroups->contains(fn (array $group): bool => $group['room']->is($mostExpensive))) {
+                $featuredRoomGroups->push(['label' => 'Harga tertinggi', 'room' => $mostExpensive]);
+            }
+        }
 
         return view('public.home', [
             'buildings' => $buildings,
-            'rooms' => $rooms,
+            'featuredRoomGroups' => $featuredRoomGroups,
             'buildingCount' => $buildings->count(),
-            'roomCount' => $rooms->count(),
-            'availableCount' => $rooms->where('status', Room::STATUS_AVAILABLE)->count(),
+            'roomCount' => $roomCount,
+            'availableCount' => $availableCount,
         ]);
     }
 
@@ -35,7 +67,10 @@ class PublicController extends Controller
             ->with('building')
             ->orderByRaw("CASE WHEN status = 'available' THEN 0 ELSE 1 END")
             ->orderBy('number')
-            ->get();
+            ->orderBy('id')
+            ->paginate(10)
+            ->withQueryString()
+            ->onEachSide(1);
 
         return view('public.rooms', ['rooms' => $rooms]);
     }
@@ -52,7 +87,7 @@ class PublicController extends Controller
     public function location(): View
     {
         return view('public.location', [
-            'buildings' => Building::query()->orderBy('name')->get(),
+            'buildings' => Building::query()->withCount('rooms')->orderBy('name')->get(),
         ]);
     }
 }

@@ -45,17 +45,46 @@ class DashboardReportLayoutTest extends TestCase
             '.kost-sidebar',
             '.kost-topbar',
             '.report-title',
+            ".report-print-meta {\n    display: none;",
             '.report-table thead { display: table-header-group; }',
             '.report-table tbody tr { break-inside: avoid; page-break-inside: avoid; }',
             '.report-table tbody tr:nth-child(even)',
             '.report-table .report-number { text-align: right;',
             '.report-table thead th',
+            '.report-mobile-cards .report-table { display: table !important; }',
+            '.report-mobile-cards .report-table tbody { display: table-row-group !important;',
+            '.report-mobile-cards .report-table tbody tr { position: static !important; display: table-row !important;',
+            '.report-mobile-cards .report-table tbody td { position: static !important; display: table-cell !important;',
+            '.report-mobile-cards .report-table tbody td::before { display: none !important;',
             '@bottom-center',
             'counter(page)',
             'counter(pages)',
         ] as $needle) {
             $this->assertStringContainsString($needle, $css, $needle);
         }
+    }
+
+    /** @test */
+    public function unpaid_report_details_fit_inside_their_table_column(): void
+    {
+        $css = file_get_contents(resource_path('css/reports.css')) ?: '';
+
+        $this->assertStringContainsString('.report-table-unpaid :is(th, td):nth-child(7) { width: 23%; }', $css);
+        $this->assertStringContainsString('.report-row-details dl { display: grid; gap: 0.3rem; width: 100%; min-width: 0;', $css);
+        $this->assertStringContainsString('.report-row-details dd { min-width: 0;', $css);
+    }
+
+    /** @test */
+    public function printing_opens_report_details_and_restores_the_previous_state(): void
+    {
+        $script = file_get_contents(resource_path('js/report-print.js')) ?: '';
+        $appScript = file_get_contents(resource_path('js/app.js')) ?: '';
+
+        $this->assertStringContainsString("import './report-print';", $appScript);
+        $this->assertStringContainsString("window.addEventListener('beforeprint'", $script);
+        $this->assertStringContainsString("window.addEventListener('afterprint'", $script);
+        $this->assertStringContainsString('detail.open = true;', $script);
+        $this->assertStringContainsString('detail.open = wasOpen;', $script);
     }
 
     /** @test */
@@ -91,20 +120,32 @@ class DashboardReportLayoutTest extends TestCase
         $this->assertStringContainsString('report-table', $html);
         $this->assertStringContainsString('report-table-paid', $html);
         $this->assertStringContainsString('report-table-unpaid', $html);
+        $this->assertStringContainsString('report-mobile-cards', $html);
+        $this->assertStringContainsString('data-label="Nama penghuni"', $html);
+        $this->assertStringContainsString('data-label="Nominal pembayaran"', $html);
         $this->assertStringContainsString('report-number', $html);
-        $this->assertStringContainsString('LAPORAN KEUANGAN E-M-KOST', $html);
+        $this->assertStringContainsString('Laporan Keuangan', $html);
         $this->assertStringContainsString('data-dynamic-list', $html);
         $this->assertStringContainsString('data-dynamic-list-search', $html);
         $this->assertStringContainsString('data-dynamic-list-status-filters', $html);
         $this->assertStringContainsString('data-dynamic-list-sort', $html);
         $this->assertStringContainsString('Ringkasan Keuangan', $html);
+        $this->assertStringContainsString('report-filter-form', $html);
+        $this->assertStringContainsString('report-filter-actions', $html);
+        $this->assertStringContainsString('report-period-card', $html);
         $this->assertStringContainsString('Rekap Pembayaran', $html);
+        $this->assertStringContainsString('report-section-count-success', $html);
+        $this->assertStringContainsString('1 pembayaran', $html);
         $this->assertStringContainsString('Sudah Dibayar', $html);
         $this->assertStringContainsString('Tagihan Belum Dibayar', $html);
+        $this->assertStringContainsString('report-section-count-danger', $html);
+        $this->assertStringContainsString('1 tagihan', $html);
         $this->assertStringContainsString('Belum Dibayar', $html);
-        $this->assertStringContainsString('Ringkasan Akhir', $html);
+        $this->assertStringContainsString('report-unpaid-summary', $html);
+        $this->assertStringContainsString('report-row-details', $html);
+        $this->assertStringNotContainsString('Ringkasan Akhir', $html);
 
-        foreach (['Total Pembayaran Diterima', 'Total Tunggakan', 'Menunggu Verifikasi', 'Pembayaran Ditolak', 'Total tagihan periode', 'Total pembayaran diterima', 'Total pembayaran tertunggak', 'Total tagihan belum dibayar'] as $field) {
+        foreach (['Total Pembayaran Diterima', 'Total Tunggakan', 'Menunggu Verifikasi', 'Pembayaran Ditolak', 'Total tagihan periode', 'Total Tagihan', 'Sudah Dibayar'] as $field) {
             $this->assertStringContainsString($field, $html, $field);
         }
 
@@ -116,5 +157,17 @@ class DashboardReportLayoutTest extends TestCase
         $this->assertStringContainsString('Rp 600.000', $html);
         $this->assertStringContainsString('window.print()', $html);
         $this->assertStringContainsString(e(route('admin.laporan.export', ['type' => 'monthly', 'period' => $period])), $html);
+    }
+
+    /** @test */
+    public function empty_paid_period_uses_a_clear_report_empty_state(): void
+    {
+        $html = $this->actingAs($this->admin)
+            ->get(route('admin.laporan.index', ['type' => 'monthly', 'period' => '2000-01']))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('report-empty-state', $html);
+        $this->assertStringContainsString('Belum ada pembayaran diterima', $html);
     }
 }

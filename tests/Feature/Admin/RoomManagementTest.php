@@ -45,6 +45,84 @@ class RoomManagementTest extends TestCase
     }
 
     /** @test */
+    public function room_statuses_use_the_shared_tonal_badges_without_bootstrap_fills(): void
+    {
+        Room::factory()->create([
+            'building_id' => $this->building->id,
+            'number' => '101',
+            'status' => Room::STATUS_AVAILABLE,
+        ]);
+        Room::factory()->create([
+            'building_id' => $this->building->id,
+            'number' => '102',
+            'status' => Room::STATUS_OCCUPIED,
+        ]);
+
+        $html = $this->actingAs($this->admin)->get(route('admin.kamar.index'))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('admin-status-badge admin-status-success">Tersedia', $html);
+        $this->assertStringContainsString('admin-status-badge admin-status-info">Terisi', $html);
+        $this->assertStringNotContainsString('text-bg-success', $html);
+        $this->assertStringNotContainsString('text-bg-info', $html);
+    }
+
+    /** @test */
+    public function admin_can_view_modern_room_detail_with_responsive_layout(): void
+    {
+        $room = Room::factory()->create([
+            'building_id' => $this->building->id,
+            'number' => '101',
+            'floor' => 1,
+            'size' => '3x4',
+            'monthly_rent' => 1200000,
+            'status' => Room::STATUS_OCCUPIED,
+            'description' => 'Kamar nyaman dengan pencahayaan alami.',
+        ]);
+
+        $this->actingAs($this->admin)->get(route('admin.kamar.show', $room))
+            ->assertOk()
+            ->assertSee('room-detail-page', false)
+            ->assertSee('booking-detail-hero', false)
+            ->assertSee('booking-detail-card', false)
+            ->assertSee('room-detail-layout', false)
+            ->assertSee('Ringkasan kamar')
+            ->assertSee('Foto kamar belum tersedia')
+            ->assertSee('Informasi kamar')
+            ->assertSee('Gedung')
+            ->assertSee($this->building->name)
+            ->assertSee('Ukuran kamar')
+            ->assertSee('3x4')
+            ->assertSee('Rp 1.200.000')
+            ->assertSee('Deskripsi kamar')
+            ->assertSee('Kamar nyaman dengan pencahayaan alami.')
+            ->assertSee(route('admin.kamar.edit', $room), false);
+    }
+
+    /** @test */
+    public function admin_room_list_has_client_side_pagination_without_limiting_search_scope(): void
+    {
+        Room::factory()->count(12)->create(['building_id' => $this->building->id]);
+
+        $html = $this->actingAs($this->admin)->get(route('admin.kamar.index'))
+            ->assertOk()
+            ->assertSee('data-dynamic-list-page-size="10"', false)
+            ->assertSee('data-dynamic-list-pagination', false)
+            ->assertSee('data-dynamic-list-search', false)
+            ->assertSee('data-dynamic-list-status-filters', false)
+            ->assertSee('data-dynamic-list-sort', false)
+            ->assertSee('admin-mobile-cards', false)
+            ->assertSee('admin-compact-actions', false)
+            ->assertSee('data-bs-toggle="dropdown"', false)
+            ->assertSee('data-label="Harga sewa/bulan"', false)
+            ->getContent();
+
+        $this->assertSame(12, substr_count($html, 'data-dynamic-item'));
+        $this->assertSame(2, preg_match_all('/<tr data-dynamic-item hidden\\b/', $html));
+    }
+
+    /** @test */
     public function admin_can_render_create_room_form(): void
     {
         $this->actingAs($this->admin)->get(route('admin.kamar.create'))
@@ -53,13 +131,15 @@ class RoomManagementTest extends TestCase
             ->assertSee('Tanggal tersedia')
             ->assertSee('type="file" name="photo"', false)
             ->assertSee('enctype="multipart/form-data"', false)
-            ->assertSee('template-foto-kamar.svg', false)
-            ->assertSee('foto horizontal', false)
+            ->assertSee('room-form-card', false)
+            ->assertSee('room-form-file', false)
+            ->assertDontSee('template-foto-kamar')
+            ->assertDontSee('Unduh template panduan foto kamar')
             ->assertSee('Selain ketiga itu, penghuni menyediakan barang keperluan sendiri.')
             ->assertDontSee('Ketentuan khusus')
             ->assertDontSee('name="terms"', false);
 
-        $this->assertFileExists(public_path('images/template-foto-kamar.svg'));
+        $this->assertFileDoesNotExist(public_path('images/template-foto-kamar.svg'));
     }
 
     /** @test */

@@ -23,7 +23,7 @@ class PaymentListLayoutTest extends TestCase
     {
         parent::setUp();
 
-        $this->admin = User::factory()->admin()->create();
+        $this->admin = User::factory()->admin()->create(['name' => 'Admin Demo']);
         $this->room = Room::factory()->create([
             'building_id' => Building::factory()->create()->id,
             'number' => 'A1',
@@ -39,7 +39,10 @@ class PaymentListLayoutTest extends TestCase
             'proof_path' => 'payment-proofs/bukti.jpg',
             'paid_at' => '2026-12-01 10:00:00',
         ]);
-        $this->payment(Payment::STATUS_ACCEPTED, 500_000);
+        $this->payment(Payment::STATUS_ACCEPTED, 500_000, [
+            'verified_by' => $this->admin->id,
+            'verified_at' => '2026-12-09 19:16:00',
+        ]);
         $this->payment(Payment::STATUS_REJECTED, 250_000, [
             'rejection_reason' => 'Nominal tidak sesuai',
         ]);
@@ -57,17 +60,29 @@ class PaymentListLayoutTest extends TestCase
         $html = $response->getContent();
 
         // Struktur ringkas + responsif, bukan tabel lebar.
-        $this->assertStringContainsString('kost-page-header', $html);
+        $this->assertStringContainsString('payment-page-hero', $html);
         $this->assertStringContainsString('payment-kpis', $html);
         $this->assertStringContainsString('payment-card', $html);
+        $this->assertStringContainsString('col-xxl-6 payment-item', $html);
+        $this->assertStringContainsString('payment-card-summary', $html);
+        $this->assertStringContainsString('payment-more-details', $html);
         $this->assertStringContainsString('payment-meta-grid', $html);
         $this->assertStringContainsString('payment-card-actions', $html);
+        $this->assertStringContainsString('payment-reject-disclosure', $html);
+        $this->assertStringContainsString('Tolak pembayaran', $html);
+        $this->assertStringContainsString('<textarea name="rejection_reason"', $html);
+        $this->assertStringContainsString('payment-reject-form', $html);
         $this->assertStringNotContainsString('<table', $html);
 
         // Filter + pencarian + urutan dinamis.
         $this->assertStringContainsString('data-payments-page', $html);
         $this->assertStringContainsString('data-payment-search', $html);
         $this->assertStringContainsString('Cari pembayaran', $html);
+        $this->assertStringContainsString('dynamic-toolbar-grid dynamic-toolbar-primary-grid payment-toolbar-grid', $html);
+        $this->assertStringContainsString('<details class="dynamic-toolbar-advanced">', $html);
+        $this->assertStringContainsString('dynamic-toolbar-field dynamic-toolbar-search', $html);
+        $this->assertStringContainsString('dynamic-toolbar-footer payment-toolbar-footer', $html);
+        $this->assertStringContainsString('dynamic-toolbar-reset', $html);
         $this->assertStringContainsString('data-payment-status-filters', $html);
         $this->assertStringContainsString('data-payment-status=""', $html);
         $this->assertStringContainsString('data-payment-status="pending"', $html);
@@ -84,10 +99,15 @@ class PaymentListLayoutTest extends TestCase
         $this->assertStringContainsString('Budi Santoso', $html);
         $this->assertStringContainsString('01/12/2026', $html);
         $this->assertStringContainsString('01/12/2026 — 31/12/2026', $html);
-        $this->assertStringContainsString('Bukti pembayaran Andi Wijaya', $html);
+        $this->assertStringContainsString('Buka bukti pembayaran Andi Wijaya', $html);
         $this->assertStringContainsString('Alasan penolakan (wajib)', $html);
         $this->assertStringContainsString('name="rejection_reason"', $html);
         $this->assertStringContainsString('Nominal tidak sesuai', $html);
+        $this->assertStringContainsString('payment-history-note-danger', $html);
+        $this->assertStringContainsString('bi-x-circle-fill', $html);
+        $this->assertStringContainsString('payment-history-note-success', $html);
+        $this->assertStringContainsString('Diterima 09/12/2026 19:16', $html);
+        $this->assertStringContainsString('Admin Demo', $html);
         $this->assertStringContainsString('data-confirm="Tolak pembayaran ini?"', $html);
         $this->assertStringContainsString('data-confirm="Verifikasi (terima) pembayaran ini? Nominal dicocokkan."', $html);
 
@@ -117,6 +137,20 @@ class PaymentListLayoutTest extends TestCase
 
         $this->assertStringContainsString('alert-danger', $html);
         $this->assertStringContainsString('is-invalid', $html);
+    }
+
+    /** @test */
+    public function rejection_feedback_uses_warning_style_instead_of_success_green(): void
+    {
+        $html = $this->actingAs($this->admin)
+            ->withSession(['status' => 'Pembayaran ditolak.', 'status_type' => 'warning'])
+            ->get(route('admin.pembayaran.index'))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('alert-warning', $html);
+        $this->assertStringContainsString('bi-exclamation-triangle', $html);
+        $this->assertStringNotContainsString('alert-success', $html);
     }
 
     /** @param array<string, mixed> $attrs */

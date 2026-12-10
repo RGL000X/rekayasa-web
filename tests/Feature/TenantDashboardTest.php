@@ -44,9 +44,17 @@ class TenantDashboardTest extends TestCase
     /** @test */
     public function dashboard_shows_room_active_invoice_history_complaints_notifications_and_alert(): void
     {
+        Invoice::factory()->create([
+            'resident_id' => $this->resident->id,
+            'status' => Invoice::STATUS_PAID,
+            'period_start' => '2026-01-01',
+            'period_end' => '2026-02-01',
+            'issue_date' => '2026-01-01',
+            'due_date' => '2026-01-06',
+        ]);
         $invoice = Invoice::factory()->create(['resident_id' => $this->resident->id, 'total_amount' => 1000000, 'rent_amount' => 1000000,
             'status' => Invoice::STATUS_UNPAID, 'due_date' => Carbon::today()->addDay()->format('Y-m-d'),
-            'period_start' => '2026-01-01', 'period_end' => '2026-02-01', 'issue_date' => '2026-01-01']);
+            'period_start' => '2026-02-01', 'period_end' => '2026-03-01', 'issue_date' => '2026-02-01']);
         Payment::factory()->create(['invoice_id' => $invoice->id, 'user_id' => $this->tenant->id, 'status' => 'accepted', 'amount' => 1000000, 'method' => 'transfer', 'paid_at' => '2026-01-02']);
         Complaint::factory()->create(['room_id' => $this->room->id, 'user_id' => $this->tenant->id, 'title' => 'AC rusak']);
         app(NotificationService::class)->send($this->tenant, 'test', 'Notif X', 'Pesan');
@@ -55,6 +63,17 @@ class TenantDashboardTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Dashboard Penghuni')
+            ->assertSee('kost-dashboard-hero', false)
+            ->assertSee('<details class="tenant-dashboard-activity">', false)
+            ->assertSee('Aktivitas lainnya')
+            ->assertSee('Detail kamar')
+            ->assertSee('tenant-dashboard-panel-heading', false)
+            ->assertSee('tenant-dashboard-room-facts', false)
+            ->assertSee('tenant-dashboard-invoice-summary', false)
+            ->assertSee('<details class="tenant-dashboard-room-details tenant-dashboard-invoice-details">', false)
+            ->assertSee('Detail tagihan')
+            ->assertSee('tenant-dashboard-table', false)
+            ->assertSee('Ruang penghuni')
             ->assertSee('Kamar')->assertSee('A01')
             ->assertSee('Rp 1.000.000')
             ->assertSee('Tagihan aktif')
@@ -76,7 +95,7 @@ class TenantDashboardTest extends TestCase
             'room_id' => $room->id,
             'user_id' => $user->id,
             'status' => Resident::STATUS_ACTIVE,
-            'start_date' => Carbon::today()->format('Y-m-d'),
+            'start_date' => Carbon::today()->addDays(7)->format('Y-m-d'),
         ]);
 
         $response = $this->actingAs($user)->get(route('tenant.dashboard'));
@@ -85,7 +104,8 @@ class TenantDashboardTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Pembayaran')
-            ->assertSee('Bayar / kirim bukti')
+            ->assertSee('Bayar tagihan sebelum masuk kamar')
+            ->assertSee('Bayar tagihan pertama')
             ->assertSee(route('tenant.payments.create', $invoice), false)
             ->assertSee('Rp 1.250.000')
             ->assertSee('Belum dibayar');
@@ -125,9 +145,17 @@ class TenantDashboardTest extends TestCase
     /** @test */
     public function shows_overdue_alert_when_overdue(): void
     {
+        Invoice::factory()->create([
+            'resident_id' => $this->resident->id,
+            'status' => Invoice::STATUS_PAID,
+            'period_start' => '2026-01-01',
+            'period_end' => '2026-02-01',
+            'issue_date' => '2026-01-01',
+            'due_date' => '2026-01-06',
+        ]);
         Invoice::factory()->create(['resident_id' => $this->resident->id, 'total_amount' => 1000000,
             'status' => Invoice::STATUS_UNPAID, 'due_date' => Carbon::today()->subDay()->format('Y-m-d'),
-            'period_start' => '2026-01-01', 'period_end' => '2026-02-01', 'issue_date' => '2026-01-01', 'rent_amount' => 1000000]);
+            'period_start' => '2026-02-01', 'period_end' => '2026-03-01', 'issue_date' => '2026-02-01', 'rent_amount' => 1000000]);
 
         $this->actingAs($this->tenant)->get(route('tenant.dashboard'))->assertOk()->assertSee('Tagihan terlambat');
     }
@@ -138,6 +166,9 @@ class TenantDashboardTest extends TestCase
         $other = User::factory()->tenant()->create();
         Complaint::factory()->create(['room_id' => $this->room->id, 'user_id' => $other->id, 'title' => 'Keluhan Orang Lain']);
 
-        $this->actingAs($this->tenant)->get(route('tenant.dashboard'))->assertOk()->assertDontSee('Keluhan Orang Lain');
+        $this->actingAs($this->tenant)->get(route('tenant.dashboard'))->assertOk()
+            ->assertSee('tenant-dashboard-panel', false)
+            ->assertSee('Belum ada keluhan')
+            ->assertDontSee('Keluhan Orang Lain');
     }
 }

@@ -87,7 +87,9 @@ class PaymentVerificationTest extends TestCase
             ->assertSessionHasErrors('rejection_reason');
 
         $this->actingAs($this->admin)->post(route('admin.pembayaran.reject', $payment), ['rejection_reason' => 'Bukti tidak sesuai nominal'])
-            ->assertRedirect(route('admin.pembayaran.index'));
+            ->assertRedirect(route('admin.pembayaran.index'))
+            ->assertSessionHas('status_type', 'warning')
+            ->assertSessionHas('status', 'Pembayaran ditolak.');
 
         $payment->refresh();
         $this->assertSame(Payment::STATUS_REJECTED, $payment->status);

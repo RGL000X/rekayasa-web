@@ -3,6 +3,9 @@
 namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\ResidentController;
+use App\Models\Booking;
+use App\Models\Resident;
+use App\Models\Room;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -34,8 +37,8 @@ class UserRoleAndKtpVerificationTest extends TestCase
             ->assertSee('Calon Penghuni')
             ->assertSee('Penghuni')
             ->assertSee('Admin')
-            ->assertSee('text-bg-warning', false)
-            ->assertSee('text-bg-success', false)
+            ->assertSee('admin-status-warning', false)
+            ->assertSee('admin-status-neutral', false)
             ->assertDontSee('Simpan peran')
             ->assertDontSee('name="role"', false)
             ->assertDontSee('role-'.$prospective->id, false);
@@ -96,7 +99,7 @@ class UserRoleAndKtpVerificationTest extends TestCase
     }
 
     /** @test */
-    public function valid_ktp_changes_prospective_user_to_penghuni_and_marks_verification(): void
+    public function valid_ktp_verifies_prospective_user_without_activating_a_resident(): void
     {
         Storage::fake('local');
 
@@ -110,8 +113,94 @@ class UserRoleAndKtpVerificationTest extends TestCase
 
         $user->refresh();
 
-        $this->assertSame(User::ROLE_TENANT, $user->role);
+        $this->assertSame(User::ROLE_PROSPECTIVE, $user->role);
         $this->assertNotNull($user->id_card_verified_at);
+        $notification = $user->notifications()->latest()->firstOrFail();
+        $this->assertSame('id_card_verified', data_get($notification->data, 'type'));
+        $this->assertSame(route('prospective.dashboard'), data_get($notification->data, 'link'));
+        $this->assertDatabaseMissing('residents', ['user_id' => $user->id]);
+        $this->actingAs($user)->getJson(route('notifications.feed'))
+            ->assertJsonFragment([
+                'type' => 'id_card_verified',
+                'type_label' => 'KTP terverifikasi',
+                'icon' => 'bi-shield-check',
+            ]);
+        $this->actingAs($this->admin)->get(route('admin.penghuni.index'))
+            ->assertOk()
+            ->assertSee('Siap booking');
+    }
+
+    /** @test */
+    public function verified_applicant_becomes_active_only_after_booking_is_approved(): void
+    {
+        Storage::fake('local');
+
+        $user = User::factory()->prospective()->create(['id_card_path' => 'id-cards/ktp-promoted.png']);
+        Storage::disk('local')->put($user->id_card_path, $this->png());
+        $room = Room::factory()->create(['status' => Room::STATUS_AVAILABLE]);
+        $booking = Booking::factory()->create([
+            'room_id' => $room->id,
+            'user_id' => $user->id,
+            'status' => Booking::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($user)->get(route('prospective.dashboard'))->assertOk();
+        $this->actingAs($this->admin)->post(route('admin.penghuni.ktp.valid', $user));
+
+        $this->actingAs($user->fresh())
+            ->get(route('prospective.dashboard'))
+            ->assertOk()
+            ->assertDontSee('id="tenantActivationWelcomeModal"', false);
+
+        $this->assertSame(User::ROLE_PROSPECTIVE, $user->fresh()->role);
+        $this->assertDatabaseMissing('residents', ['user_id' => $user->id]);
+
+        $this->actingAs($this->admin)->post(route('admin.bookings.approve', $booking))
+            ->assertRedirect(route('admin.bookings.index'));
+
+        $this->assertSame(User::ROLE_TENANT, $user->fresh()->role);
+        $this->assertDatabaseHas('residents', [
+            'user_id' => $user->id,
+            'room_id' => $room->id,
+            'status' => Resident::STATUS_ACTIVE,
+        ]);
+
+        $this->actingAs($user->fresh())
+            ->get(route('prospective.dashboard'))
+            ->assertRedirect(route('tenant.dashboard'))
+            ->assertSessionHas('tenant_activation_welcome', true);
+
+        $this->actingAs($user->fresh())->get(route('tenant.dashboard'))
+            ->assertOk()
+            ->assertSee('id="tenantActivationWelcomeModal"', false)
+            ->assertSee('Anda resmi menjadi penghuni')
+            ->assertSee('Kost Rancang');
+
+        $this->actingAs($user->fresh())->get(route('prospective.dashboard'))
+            ->assertRedirect(route('tenant.dashboard'));
+
+        $this->actingAs($user->fresh())->get(route('tenant.dashboard'))
+            ->assertOk()
+            ->assertDontSee('id="tenantActivationWelcomeModal"', false);
+    }
+
+    /** @test */
+    public function legacy_verified_tenant_without_a_resident_is_returned_to_the_prospective_role(): void
+    {
+        $legacyVerifiedUser = User::factory()->tenant()->create(['id_card_verified_at' => now()]);
+        $existingResident = User::factory()->tenant()->create(['id_card_verified_at' => now()]);
+        Resident::factory()->create(['user_id' => $existingResident->id]);
+
+        $migration = require database_path('migrations/2026_12_10_110000_keep_ktp_verified_users_prospective_until_booking.php');
+        $migration->up();
+
+        $this->assertSame(User::ROLE_PROSPECTIVE, $legacyVerifiedUser->fresh()->role);
+        $this->assertSame(User::ROLE_TENANT, $existingResident->fresh()->role);
+
+        $newVerifiedApplicant = User::factory()->prospective()->create(['id_card_verified_at' => now()]);
+        $migration->down();
+
+        $this->assertSame(User::ROLE_PROSPECTIVE, $newVerifiedApplicant->fresh()->role);
     }
 
     /** @test */

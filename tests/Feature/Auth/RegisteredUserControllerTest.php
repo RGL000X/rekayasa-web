@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -16,7 +17,12 @@ class RegisteredUserControllerTest extends TestCase
     /** @test */
     public function registration_screen_is_displayed(): void
     {
-        $this->get('/register')->assertOk()->assertSee('Nama lengkap')->assertSee('Upload KTP');
+        $this->get('/register')->assertOk()
+            ->assertSee('Nama lengkap')
+            ->assertSee('Upload KTP')
+            ->assertSee('register-page-shell', false)
+            ->assertSee('register-fields-grid', false)
+            ->assertSee('kost-site-footer', false);
     }
 
     /** @test */
@@ -24,6 +30,7 @@ class RegisteredUserControllerTest extends TestCase
     {
         Storage::fake('local');
         Storage::fake('public');
+        $admin = User::factory()->admin()->create();
 
         $ktp = $this->ktpFile();
 
@@ -62,6 +69,9 @@ class RegisteredUserControllerTest extends TestCase
 
         // Login otomatis setelah registrasi.
         $this->assertAuthenticatedAs($user);
+        $notification = DatabaseNotification::where('notifiable_id', $admin->id)->firstOrFail();
+        $this->assertSame('account_verification_pending', data_get($notification->data, 'type'));
+        $this->assertSame(route('admin.penghuni.verify', $user), data_get($notification->data, 'link'));
     }
 
     /** @test */

@@ -13,19 +13,24 @@
     $routeName = $isEvict ? 'admin.penghuni.evict' : 'admin.penghuni.deactivate';
     $submitLabel = $isEvict ? 'Usir' : 'Nonaktifkan';
     $submitClass = $isEvict ? 'btn-danger' : 'btn-warning';
+    $modalIcon = $isEvict ? 'bi-person-x' : 'bi-pause-circle';
+    $modalIconClass = $isEvict ? 'kost-modal-icon-danger' : 'kost-modal-icon-warning';
     $reasonLabel = $isEvict ? 'Alasan diusir (wajib)' : 'Alasan nonaktifkan (wajib)';
     $userName = $userName ?? $resident->user?->name ?? 'penghuni';
 @endphp
 
-<div class="modal fade" id="{{ $modalId }}" tabindex="-1" aria-labelledby="{{ $modalId }}-label" aria-hidden="true">
+<div class="modal fade kost-resident-action-modal" id="{{ $modalId }}" tabindex="-1" aria-labelledby="{{ $modalId }}-label" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header"><h2 class="modal-title h5" id="{{ $modalId }}-label">{{ $title }}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
-            <form action="{{ route($routeName, $resident) }}" method="POST"
-                data-confirm="{{ $isEvict ? 'Usir penghuni '.$userName.' karena masalah? Kamar kosong; akun dihapus; riwayat disimpan.' : 'Nonaktifkan penghuni '.$userName.'? Kamar tetap terisi maksimal 2 hari; alasan dicatat.' }}"
-                data-confirm-title="{{ $title }}"
-                data-confirm-label="{{ $submitLabel }}"
-                data-confirm-variant="{{ $submitClass }}">
+            <div class="modal-header">
+                <span class="kost-modal-icon {{ $modalIconClass }}" aria-hidden="true"><i class="bi {{ $modalIcon }}"></i></span>
+                <div class="min-w-0">
+                    <h2 class="modal-title h5" id="{{ $modalId }}-label">{{ $title }}</h2>
+                    <p class="small text-muted mb-0 mt-1">{{ $userName }}</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <form action="{{ route($routeName, $resident) }}" method="POST">
                 @csrf
                 <div class="modal-body">
                     <div class="mb-3">
@@ -44,7 +49,7 @@
                         <div class="alert alert-danger" role="note">Kamar langsung kosong. Akun dihapus. Riwayat tetap disimpan tanpa menautkan akun penghuni.</div>
                     @endif
                 </div>
-                <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn {{ $submitClass }}">{{ $submitLabel }}</button></div>
+                <div class="modal-footer gap-2"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn {{ $submitClass }}"><i class="bi {{ $modalIcon }} me-1" aria-hidden="true"></i>{{ $submitLabel }}</button></div>
             </form>
         </div>
     </div>

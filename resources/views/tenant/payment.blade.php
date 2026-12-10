@@ -2,88 +2,177 @@
 
 @section('title', 'Konfirmasi pembayaran')
 
-@php($rent = (float) $invoice->rent_amount)
-@php($total = $total ?? (float) $invoice->total_amount)
+@php
+    $rent = (float) $invoice->rent_amount;
+    $total = $total ?? (float) $invoice->total_amount;
+    $selectedMethod = old('method', 'transfer');
+    $room = $invoice->resident?->room;
+@endphp
 
 @section('content')
-<h1 class="h3 mb-3">Konfirmasi pembayaran</h1>
+<div class="payment-confirmation-page">
+    <header class="payment-confirmation-hero">
+        <div>
+            <p class="payment-confirmation-eyebrow"><i class="bi bi-wallet2" aria-hidden="true"></i> Pembayaran tagihan</p>
+            <h1>Konfirmasi pembayaran</h1>
+            <p>Isi detail pembayaran untuk tagihan kamar Anda.</p>
+        </div>
+        <a href="{{ route('tenant.payments') }}" class="btn btn-outline-secondary payment-confirmation-back">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Kembali ke tagihan
+        </a>
+    </header>
 
-@if ($errors->any())
-    <div class="alert alert-danger" role="alert"><ul class="mb-0">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
-@endif
-
-<div class="row g-4">
-    {{-- Detail invoice --}}
-    <div class="col-12 col-lg-5">
-        <div class="card"><div class="card-body">
-            <h2 class="h5 mb-2">Invoice</h2>
-            <table class="table table-sm mb-3"><tbody>
-                <tr><th scope="row" class="fw-normal">Kamar</th><td>{{ $invoice->resident?->room?->number }} — {{ $invoice->resident?->room?->building?->name }}</td></tr>
-                <tr><th scope="row" class="fw-normal">Periode</th><td>{{ $invoice->period_start->format('d/m/Y') }} — {{ $invoice->period_end->format('d/m/Y') }}</td></tr>
-                <tr><th scope="row" class="fw-normal">Tanggal terbit</th><td>{{ $invoice->issue_date->format('d/m/Y') }}</td></tr>
-                <tr><th scope="row" class="fw-normal">Jatuh tempo</th><td>{{ $invoice->due_date->format('d/m/Y') }}</td></tr>
-                <tr><th scope="row" class="fw-normal">Rincian sewa</th><td class="text-end">Rp {{ number_format($rent, 0, ',', '.') }}</td></tr>
-                {{-- Tidak ada rincian air (A.2); token listrik self-paid. --}}
-                <tr><th scope="row" class="fw-normal">Total</th><td class="text-end fw-semibold">Rp {{ number_format($total, 0, ',', '.') }}</td></tr>
-            </tbody></table>
-            <p class="small text-muted mb-0">Status tagihan: <span class="badge text-bg-secondary">{{ \App\Support\StatusLabels::invoice($invoice->status) }}</span></p>
-        </div></div>
-    </div>
-
-    {{-- Form konfirmasi pembayaran --}}
-    <div class="col-12 col-lg-7">
-        <form method="POST" action="{{ route('tenant.payments.store', $invoice) }}" enctype="multipart/form-data" novalidate>
-            @csrf
-
-            <div class="mb-3">
-                <label class="form-label d-block">Metode pembayaran</label>
-                <div class="form-check">
-                    <input class="form-check-input" type="radio" name="method" id="method-transfer" value="transfer" checked>
-                    <label class="form-check-label" for="method-transfer">Transfer bank</label>
-                </div>
-                <div class="form-check">
-                    <input class="form-check-input" type="radio" name="method" id="method-cash" value="cash">
-                    <label class="form-check-label" for="method-cash">Tunai kepada pemilik</label>
-                </div>
-                @error('method')<div class="text-danger small">{{ $message }}</div>@enderror
-                <div class="form-text">Rekening tujuan transfer diberikan pemilik/admin. Tunai dibayarkan langsung ke pemilik.</div>
+    @if ($errors->any())
+        <div class="alert alert-danger payment-confirmation-errors" role="alert">
+            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+            <div>
+                <strong>Konfirmasi belum dapat dikirim.</strong>
+                <ul class="mb-0 mt-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
             </div>
+        </div>
+    @endif
 
-            <div class="row g-3">
-                <div class="col-12 col-md-6">
-                    <label for="amount" class="form-label">Nominal (Rp)</label>
-                    <input type="number" name="amount" id="amount" value="{{ old('amount', number_format($total, 0, '', '')) }}"
-                        class="form-control @error('amount') is-invalid @enderror" required min="1" step="1">
-                    @error('amount')<div class="invalid-feedback">{{ $message }}</div>@enderror
+    <div class="row g-4 align-items-start">
+        <aside class="col-12 col-lg-5">
+            <section class="payment-invoice-summary" aria-labelledby="paymentInvoiceTitle">
+                <div class="payment-invoice-summary-heading">
+                    <span class="payment-confirmation-icon" aria-hidden="true"><i class="bi bi-receipt-cutoff"></i></span>
+                    <div>
+                        <p>Ringkasan tagihan</p>
+                        <h2 id="paymentInvoiceTitle">Invoice #{{ $invoice->id }}</h2>
+                    </div>
                 </div>
-                <div class="col-12 col-md-6">
-                    <label for="paid_at" class="form-label">Tanggal pembayaran</label>
-                    <input type="date" name="paid_at" id="paid_at" value="{{ old('paid_at', now()->format('Y-m-d')) }}"
-                        class="form-control @error('paid_at') is-invalid @enderror" required max="{{ now()->format('Y-m-d') }}">
-                    @error('paid_at')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                </div>
-                <div class="col-12">
-                    <label for="sender_name" class="form-label">Nama pengirim <span class="text-muted">(wajib untuk transfer)</span></label>
-                    <input type="text" name="sender_name" id="sender_name" value="{{ old('sender_name', auth()->user()->name) }}"
-                        class="form-control @error('sender_name') is-invalid @enderror" maxlength="255">
-                    @error('sender_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                </div>
-                <div class="col-12">
-                    <label for="proof" class="form-label">Bukti transfer <span class="text-muted">(wajib untuk transfer)</span></label>
-                    <input type="file" name="proof" id="proof" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
-                        class="form-control @error('proof') is-invalid @enderror">
-                    <div class="form-text">JPG, PNG, atau PDF. Maks. 5 MB. Disimpan privat & hanya untuk verifikasi.</div>
-                    @error('proof')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                </div>
-            </div>
 
-            <p class="small text-muted mt-3">Pembayaran dikirim dengan status <strong>menunggu verifikasi</strong>; pemilik memverifikasi. Tidak ada payment gateway.</p>
+                <div class="payment-invoice-total">
+                    <span>Total yang perlu dibayar</span>
+                    <strong>Rp {{ number_format($total, 0, ',', '.') }}</strong>
+                    <span class="badge {{ $invoice->status === \App\Models\Invoice::STATUS_PAID ? 'text-bg-success' : 'text-bg-warning' }}">
+                        {{ \App\Support\StatusLabels::invoice($invoice->status) }}
+                    </span>
+                </div>
 
-            <div class="d-flex gap-2 mt-3">
-                <button type="submit" class="btn btn-primary">Kirim konfirmasi pembayaran</button>
-                <a href="{{ route('tenant.dashboard') }}" class="btn btn-outline-secondary">Batal</a>
-            </div>
-        </form>
+                <dl class="payment-invoice-details">
+                    <div>
+                        <dt><i class="bi bi-door-open" aria-hidden="true"></i> Kamar</dt>
+                        <dd>{{ $room?->number ?? '—' }} <span>{{ $room?->building?->name ?? 'Gedung tidak tersedia' }}</span></dd>
+                    </div>
+                    <div>
+                        <dt><i class="bi bi-calendar-range" aria-hidden="true"></i> Periode sewa</dt>
+                        <dd>{{ $invoice->period_start->format('d/m/Y') }} — {{ $invoice->period_end->format('d/m/Y') }}</dd>
+                    </div>
+                    <div>
+                        <dt><i class="bi bi-calendar-plus" aria-hidden="true"></i> Tanggal terbit</dt>
+                        <dd>{{ $invoice->issue_date->format('d/m/Y') }}</dd>
+                    </div>
+                    <div class="payment-invoice-due">
+                        <dt><i class="bi bi-alarm" aria-hidden="true"></i> Jatuh tempo</dt>
+                        <dd>{{ $invoice->due_date->format('d/m/Y') }}</dd>
+                    </div>
+                </dl>
+
+                <div class="payment-invoice-breakdown">
+                    <div><span>Rincian sewa</span><strong>Rp {{ number_format($rent, 0, ',', '.') }}</strong></div>
+                    <div class="payment-invoice-breakdown-total"><span>Total tagihan</span><strong>Rp {{ number_format($total, 0, ',', '.') }}</strong></div>
+                </div>
+                <p class="payment-invoice-footnote"><i class="bi bi-info-circle" aria-hidden="true"></i> Tagihan mencakup biaya sewa kamar. Token listrik dibayar mandiri.</p>
+            </section>
+        </aside>
+
+        <div class="col-12 col-lg-7">
+            <form class="payment-confirmation-form" method="POST" action="{{ route('tenant.payments.store', $invoice) }}"
+                  enctype="multipart/form-data" novalidate data-payment-method-form>
+                @csrf
+                <div class="payment-confirmation-form-heading">
+                    <span class="payment-confirmation-icon payment-confirmation-icon-blue" aria-hidden="true"><i class="bi bi-send-check"></i></span>
+                    <div>
+                        <h2>Detail pembayaran</h2>
+                        <p>Pilih metode dan lengkapi informasi pembayaran.</p>
+                    </div>
+                </div>
+
+                <fieldset class="payment-method-fieldset">
+                    <legend>Metode pembayaran</legend>
+                    <div class="payment-method-options">
+                        <label class="payment-method-card" for="method-transfer">
+                            <input class="form-check-input" type="radio" name="method" id="method-transfer" value="transfer"
+                                   @checked($selectedMethod === 'transfer') required>
+                            <span class="payment-method-icon" aria-hidden="true"><i class="bi bi-bank"></i></span>
+                            <span class="payment-method-copy">
+                                <strong>Transfer bank</strong>
+                                <small>Unggah bukti transfer untuk diverifikasi.</small>
+                            </span>
+                        </label>
+                        <label class="payment-method-card" for="method-cash">
+                            <input class="form-check-input" type="radio" name="method" id="method-cash" value="cash"
+                                   @checked($selectedMethod === 'cash') required>
+                            <span class="payment-method-icon" aria-hidden="true"><i class="bi bi-cash-coin"></i></span>
+                            <span class="payment-method-copy">
+                                <strong>Tunai kepada pemilik</strong>
+                                <small>Bayarkan secara langsung kepada pemilik.</small>
+                            </span>
+                        </label>
+                    </div>
+                    @error('method')<div class="text-danger small mt-2">{{ $message }}</div>@enderror
+                    <p class="payment-method-note"><i class="bi bi-info-circle" aria-hidden="true"></i> Informasi rekening transfer dapat diminta kepada pemilik atau admin.</p>
+                </fieldset>
+
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label for="amount" class="form-label">Nominal pembayaran</label>
+                        <div class="input-group payment-confirmation-input-group">
+                            <span class="input-group-text">Rp</span>
+                            <input type="number" name="amount" id="amount"
+                                   value="{{ old('amount', number_format($total, 0, '', '')) }}"
+                                   class="form-control @error('amount') is-invalid @enderror" required min="1" step="1" inputmode="numeric">
+                            @error('amount')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="paid_at" class="form-label">Tanggal pembayaran</label>
+                        <input type="date" name="paid_at" id="paid_at"
+                               value="{{ old('paid_at', now()->format('Y-m-d')) }}"
+                               class="form-control @error('paid_at') is-invalid @enderror" required max="{{ now()->format('Y-m-d') }}">
+                        @error('paid_at')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+
+                    <div class="col-12 payment-confirmation-transfer-field" data-payment-method-fields="transfer"
+                         @if ($selectedMethod !== 'transfer') hidden @endif>
+                        <label for="sender_name" class="form-label">Nama pengirim <span>Wajib untuk transfer</span></label>
+                        <input type="text" name="sender_name" id="sender_name"
+                               value="{{ old('sender_name', auth()->user()->name) }}"
+                               class="form-control @error('sender_name') is-invalid @enderror" maxlength="255"
+                               @if ($selectedMethod === 'transfer') required @endif>
+                        @error('sender_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+
+                    <div class="col-12 payment-confirmation-transfer-field" data-payment-method-fields="transfer"
+                         @if ($selectedMethod !== 'transfer') hidden @endif>
+                        <label for="proof" class="form-label">Bukti transfer <span>Wajib untuk transfer</span></label>
+                        <input type="file" name="proof" id="proof" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+                               class="form-control @error('proof') is-invalid @enderror"
+                               @if ($selectedMethod === 'transfer') required @endif>
+                        <div class="form-text">JPG, PNG, atau PDF; maksimal 5 MB. File disimpan privat dan hanya dapat diakses untuk verifikasi.</div>
+                        @error('proof')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                </div>
+
+                <div class="payment-confirmation-security">
+                    <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
+                    <p>Pembayaran akan berstatus <strong>menunggu verifikasi</strong> sampai diperiksa pemilik. Pembayaran diproses langsung—tidak menggunakan payment gateway.</p>
+                </div>
+
+                <div class="payment-confirmation-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send-fill" aria-hidden="true"></i> Kirim konfirmasi
+                    </button>
+                    <a href="{{ route('tenant.payments') }}" class="btn btn-outline-secondary">Batal</a>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 @endsection

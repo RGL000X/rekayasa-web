@@ -5,10 +5,15 @@ namespace Tests\Feature\Admin;
 use App\Models\Booking;
 use App\Models\BookingEvent;
 use App\Models\Building;
+use App\Models\Invoice;
+use App\Models\Resident;
 use App\Models\Room;
 use App\Models\User;
+use App\Services\ResidentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class BookingReviewTest extends TestCase
@@ -41,16 +46,37 @@ class BookingReviewTest extends TestCase
     public function admin_can_view_pending_queue(): void
     {
         Booking::factory()->create(['room_id' => $this->room->id, 'status' => Booking::STATUS_PENDING]);
-        $this->actingAs($this->admin)->get(route('admin.bookings.index'))->assertOk()->assertSee('Kelola Pemesanan');
+        $this->actingAs($this->admin)->get(route('admin.bookings.index'))->assertOk()
+            ->assertSee('Kelola Pemesanan')
+            ->assertSee('kost-dashboard-hero', false)
+            ->assertSee('kost-dashboard-card', false)
+            ->assertSee('data-dynamic-list-search', false)
+            ->assertSee('booking-history-action', false)
+            ->assertDontSee('btn-secondary', false);
+    }
+
+    /** @test */
+    public function empty_booking_list_uses_a_designed_empty_state(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.bookings.index'))->assertOk()
+            ->assertSee('kost-dashboard-hero', false)
+            ->assertSee('kost-dashboard-panel', false)
+            ->assertSee('kost-dashboard-empty', false)
+            ->assertSee('Belum ada pengajuan pemesanan')
+            ->assertSee('Saat calon penghuni mengajukan kamar');
     }
 
     /** @test */
     public function admin_can_approve_pending_booking_sets_room_occupied_creates_resident_and_records_event(): void
     {
-        $start = Carbon::parse('2026-12-10');
+        $start = Carbon::today()->addDays(5);
         $booking = Booking::factory()->create(['room_id' => $this->room->id, 'status' => Booking::STATUS_PENDING,
             'start_date' => $start->format('Y-m-d'), 'end_date' => $start->copy()->addMonthNoOverflow()->format('Y-m-d')]);
-        $booking->user->forceFill(['id_card_verified_at' => now()])->save();
+        $booking->user->forceFill([
+            'role' => User::ROLE_TENANT,
+            'id_card_verified_at' => now(),
+            'id_card_verification_status' => User::ID_CARD_VERIFICATION_ACCEPTED,
+        ])->save();
 
         $response = $this->actingAs($this->admin)->post(route('admin.bookings.approve', $booking), ['admin_notes' => 'OK']);
 
@@ -66,21 +92,85 @@ class BookingReviewTest extends TestCase
         $this->assertDatabaseHas('residents', ['user_id' => $booking->user_id, 'room_id' => $this->room->id, 'status' => 'active']);
         $this->assertSame(User::ROLE_TENANT, User::find($booking->user_id)->role);
 
+        $invoice = Invoice::query()
+            ->whereHas('resident', fn ($query) => $query->where('user_id', $booking->user_id))
+            ->whereDate('period_start', $start->format('Y-m-d'))
+            ->firstOrFail();
+        $notification = DatabaseNotification::query()->where('notifiable_id', $booking->user_id)->firstOrFail();
+        $this->assertSame('Bayar tagihan sebelum masuk kamar', data_get($notification->data, 'title'));
+        $this->assertSame(route('tenant.payments.create', $invoice), data_get($notification->data, 'link'));
+        $this->assertDatabaseHas('invoices', ['id' => $invoice->id, 'status' => Invoice::STATUS_UNPAID]);
+
         $this->assertDatabaseHas('booking_events', ['booking_id' => $booking->id, 'from_status' => 'pending', 'to_status' => 'approved', 'user_id' => $this->admin->id]);
     }
 
     /** @test */
-    public function approving_booking_does_not_make_unverified_calon_penghuni_a_tenant(): void
+    public function approval_requires_ktp_verification_then_activates_the_prospective_user(): void
+    {
+        $start = Carbon::today()->addDays(3);
+        $end = $start->copy()->addMonthNoOverflow();
+        $unverifiedTenant = User::factory()->prospective()->create();
+        $unverifiedBooking = Booking::factory()->create([
+            'room_id' => $this->room->id,
+            'user_id' => $unverifiedTenant->id,
+            'status' => Booking::STATUS_PENDING,
+            'start_date' => $start->format('Y-m-d'),
+            'end_date' => $end->format('Y-m-d'),
+        ]);
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.bookings.approve', $unverifiedBooking))
+            ->assertSessionHasErrors('user')
+            ->assertSessionHas('booking_approval_blocked.user_name', $unverifiedTenant->name);
+
+        $this->actingAs($this->admin)->get(route('admin.bookings.index'))
+            ->assertOk()
+            ->assertSee('id="bookingApprovalBlockedModal"', false)
+            ->assertSee('Verifikasi KTP calon penghuni terlebih dahulu')
+            ->assertSee(route('admin.penghuni.verify', $unverifiedTenant), false);
+
+        $verifiedProspective = User::factory()->prospective()->create(['id_card_verified_at' => now()]);
+        $verifiedBooking = Booking::factory()->create([
+            'room_id' => $this->room->id,
+            'user_id' => $verifiedProspective->id,
+            'status' => Booking::STATUS_PENDING,
+            'start_date' => $start->format('Y-m-d'),
+            'end_date' => $end->format('Y-m-d'),
+        ]);
+
+        $this->assertSame(User::ROLE_PROSPECTIVE, $verifiedProspective->fresh()->role);
+        $this->assertDatabaseMissing('residents', ['user_id' => $verifiedProspective->id]);
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.bookings.approve', $verifiedBooking))
+            ->assertRedirect(route('admin.bookings.index'));
+
+        $this->assertSame(Booking::STATUS_REJECTED, $unverifiedBooking->fresh()->status);
+        $this->assertSame(Booking::STATUS_APPROVED, $verifiedBooking->fresh()->status);
+        $this->assertDatabaseHas('residents', [
+            'user_id' => $verifiedProspective->id,
+            'room_id' => $this->room->id,
+            'status' => Resident::STATUS_ACTIVE,
+        ]);
+        $this->assertSame(User::ROLE_TENANT, $verifiedProspective->fresh()->role);
+        $this->assertSame(Room::STATUS_OCCUPIED, $this->room->fresh()->status);
+        $this->assertDatabaseMissing('residents', ['user_id' => $unverifiedTenant->id]);
+    }
+
+    /** @test */
+    public function resident_activation_service_also_rejects_unverified_booking_accounts(): void
     {
         $booking = Booking::factory()->create(['room_id' => $this->room->id, 'status' => Booking::STATUS_PENDING]);
 
-        $this->actingAs($this->admin)->post(route('admin.bookings.approve', $booking))->assertRedirect();
+        try {
+            app(ResidentService::class)->activateFromBooking($booking->load(['user', 'room']));
+            $this->fail('An unverified prospective user must not be activated as a resident.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('user', $exception->errors());
+        }
 
-        $booking->refresh();
-
-        $this->assertSame(Booking::STATUS_APPROVED, $booking->status);       // booking kamar boleh disetujui
-        $this->assertSame(User::ROLE_PROSPECTIVE, $booking->user->fresh()->role); // peran tetap calon penghuni
-        $this->assertNull($booking->user->fresh()->id_card_verified_at);
+        $this->assertDatabaseMissing('residents', ['user_id' => $booking->user_id]);
+        $this->assertSame(Room::STATUS_AVAILABLE, $this->room->fresh()->status);
     }
 
     /** @test */
@@ -105,6 +195,11 @@ class BookingReviewTest extends TestCase
     public function cannot_double_approve_or_approve_non_pending(): void
     {
         $booking = Booking::factory()->create(['room_id' => $this->room->id, 'status' => Booking::STATUS_PENDING]);
+        $booking->user->forceFill([
+            'role' => User::ROLE_TENANT,
+            'id_card_verified_at' => now(),
+            'id_card_verification_status' => User::ID_CARD_VERIFICATION_ACCEPTED,
+        ])->save();
 
         $this->actingAs($this->admin)->post(route('admin.bookings.approve', $booking))->assertRedirect(route('admin.bookings.index'));
 
@@ -130,6 +225,11 @@ class BookingReviewTest extends TestCase
         // pending lain pada periode sama
         $pending = Booking::factory()->create(['room_id' => $this->room->id, 'status' => Booking::STATUS_PENDING,
             'start_date' => $start->format('Y-m-d'), 'end_date' => $end->format('Y-m-d')]);
+        $pending->user->forceFill([
+            'role' => User::ROLE_TENANT,
+            'id_card_verified_at' => now(),
+            'id_card_verification_status' => User::ID_CARD_VERIFICATION_ACCEPTED,
+        ])->save();
 
         // menyetujui pending kedua harus gagal karena bentrok (kamar sudah terisi); tidak disetujui; error disampaikan
         $this->actingAs($this->admin)->post(route('admin.bookings.approve', $pending))
@@ -146,6 +246,11 @@ class BookingReviewTest extends TestCase
 
         $a = Booking::factory()->create(['room_id' => $this->room->id, 'status' => Booking::STATUS_PENDING,
             'start_date' => $start->format('Y-m-d'), 'end_date' => $end->format('Y-m-d')]);
+        $a->user->forceFill([
+            'role' => User::ROLE_TENANT,
+            'id_card_verified_at' => now(),
+            'id_card_verification_status' => User::ID_CARD_VERIFICATION_ACCEPTED,
+        ])->save();
         $b = Booking::factory()->create(['room_id' => $this->room->id, 'status' => Booking::STATUS_PENDING,
             'start_date' => $start->copy()->addDays(3)->format('Y-m-d'), 'end_date' => $end->copy()->addDays(3)->format('Y-m-d')]);
         // pending yang TIDAK bentrok tetap pending
@@ -174,8 +279,32 @@ class BookingReviewTest extends TestCase
     public function booking_history_is_shown(): void
     {
         $booking = Booking::factory()->create(['room_id' => $this->room->id, 'status' => Booking::STATUS_PENDING]);
+        $booking->user->forceFill([
+            'role' => User::ROLE_TENANT,
+            'id_card_verified_at' => now(),
+            'id_card_verification_status' => User::ID_CARD_VERIFICATION_ACCEPTED,
+        ])->save();
         $this->actingAs($this->admin)->post(route('admin.bookings.approve', $booking));
         $this->actingAs($this->admin)->get(route('admin.bookings.show', $booking))
-            ->assertOk()->assertSee('Riwayat perubahan status')->assertSee('Disetujui');
+            ->assertOk()
+            ->assertSee('booking-detail-page', false)
+            ->assertSee('booking-detail-hero', false)
+            ->assertSee('Ringkasan pemesanan')
+            ->assertSee('Calon penghuni')
+            ->assertSee('Riwayat perubahan status')
+            ->assertSee('booking-timeline', false)
+            ->assertSee('Disetujui')
+            ->assertSee('Direview oleh');
+    }
+
+    /** @test */
+    public function booking_detail_has_a_clear_empty_state_when_no_status_history_exists(): void
+    {
+        $booking = Booking::factory()->create(['room_id' => $this->room->id, 'status' => Booking::STATUS_PENDING]);
+
+        $this->actingAs($this->admin)->get(route('admin.bookings.show', $booking))
+            ->assertOk()
+            ->assertSee('Belum ada riwayat perubahan')
+            ->assertSee('Aktivitas status booking akan tercatat di sini.');
     }
 }

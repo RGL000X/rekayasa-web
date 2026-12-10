@@ -29,8 +29,8 @@ class ReportExcelService
         $unpaidInvoices = $report['unpaid_items'] ?? [];
 
         $summaryRows = [
-            ['LAPORAN KEUANGAN E-M-KOST'],
-            ['eM-Kost · Kost Rancang'],
+            ['LAPORAN KEUANGAN eM-KOST'],
+            ['eM-Kost'],
             [],
             ['Periode Laporan', $periodLabel.' '.$period],
             ['Rentang Tanggal', ($report['start'] ?? '').' s.d. '.($report['inclusive_end'] ?? $report['end'] ?? '')],

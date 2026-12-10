@@ -54,10 +54,40 @@ class PaymentConfirmationTest extends TestCase
     {
         $this->actingAs($this->tenant)->get(route('tenant.payments.create', $this->invoice))
             ->assertOk()->assertSee('Invoice')
+            ->assertSee('payment-confirmation-page', false)
+            ->assertSee('Ringkasan tagihan')
+            ->assertSee('Detail pembayaran')
             ->assertSee('Periode')->assertSee('Tanggal terbit')->assertSee('Jatuh tempo')
             ->assertSee('Rincian sewa')->assertSee('Total')
             ->assertSee('Transfer bank')->assertSee('Tunai kepada pemilik')
+            ->assertSee('data-payment-method-form', false)
             ->assertSee('Bukti transfer')->assertSee('menunggu verifikasi');
+    }
+
+    /** @test */
+    public function payment_form_preserves_cash_choice_and_hides_transfer_fields_after_validation_error(): void
+    {
+        $url = route('tenant.payments.create', $this->invoice);
+
+        $this->actingAs($this->tenant)
+            ->from($url)
+            ->post(route('tenant.payments.store', $this->invoice), [
+                'method' => 'cash',
+                'amount' => 0,
+                'paid_at' => now()->format('Y-m-d'),
+            ])
+            ->assertRedirect($url)
+            ->assertSessionHasErrors('amount');
+
+        $response = $this->get($url);
+        $response->assertOk()
+            ->assertSee('id="method-cash" value="cash"', false)
+            ->assertSee('checked required', false);
+
+        $this->assertSame(2, preg_match_all(
+            '/data-payment-method-fields="transfer"\s+hidden/',
+            $response->getContent(),
+        ));
     }
 
     /** @test */

@@ -1,12 +1,48 @@
 import { Modal, Toast } from 'bootstrap';
 
 const POLL_INTERVAL_MS = 5000;
+const MAX_ANNOUNCED_NOTIFICATION_IDS = 100;
 
 let knownNotificationIds = new Set();
+let announcedNotificationIds = new Set();
 let refreshInProgress = false;
 
 function notificationRoot() {
     return document.querySelector('[data-notification-root]');
+}
+
+function announcedNotificationStorageKey() {
+    return notificationRoot()?.dataset.notificationStorageKey;
+}
+
+function loadAnnouncedNotificationIds() {
+    const key = announcedNotificationStorageKey();
+
+    if (!key) return new Set();
+
+    try {
+        const stored = sessionStorage.getItem(key);
+        const ids = stored ? JSON.parse(stored) : [];
+
+        return new Set(Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : []);
+    } catch (error) {
+        console.warn('Status popup notifikasi tidak dapat dibaca.', error);
+        return new Set();
+    }
+}
+
+function saveAnnouncedNotificationIds() {
+    const key = announcedNotificationStorageKey();
+
+    if (!key) return;
+
+    try {
+        const recentIds = [...announcedNotificationIds].slice(-MAX_ANNOUNCED_NOTIFICATION_IDS);
+        sessionStorage.setItem(key, JSON.stringify(recentIds));
+        announcedNotificationIds = new Set(recentIds);
+    } catch (error) {
+        console.warn('Status popup notifikasi tidak dapat disimpan.', error);
+    }
 }
 
 function notificationId(notification) {
@@ -26,20 +62,34 @@ function safeIconClass(icon) {
 }
 
 function renderEmpty(message) {
-    const root = notificationRoot();
-    const list = root?.querySelector('[data-notification-list]');
+    const list = document.querySelector('[data-notification-list]');
 
     if (!list) return;
 
     const empty = document.createElement('div');
-    empty.className = 'p-3 text-muted small';
-    empty.textContent = message;
+    empty.className = 'kost-notification-empty';
+
+    const icon = document.createElement('span');
+    icon.className = 'kost-notification-empty-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    const iconGlyph = document.createElement('i');
+    iconGlyph.className = 'bi bi-bell-slash';
+    icon.appendChild(iconGlyph);
+
+    const title = document.createElement('span');
+    title.className = 'fw-semibold';
+    title.textContent = message;
+
+    const description = document.createElement('span');
+    description.className = 'small text-muted';
+    description.textContent = 'Notifikasi baru akan muncul di sini.';
+
+    empty.append(icon, title, description);
     list.replaceChildren(empty);
 }
 
 function renderNotifications(notifications) {
-    const root = notificationRoot();
-    const list = root?.querySelector('[data-notification-list]');
+    const list = document.querySelector('[data-notification-list]');
 
     if (!list) return;
 
@@ -132,7 +182,7 @@ function updateUnreadCount(unreadCount) {
     const root = notificationRoot();
     const count = Math.max(0, Number.isFinite(unreadCount) ? Number(unreadCount) : 0);
     const countElement = root?.querySelector('[data-notification-count]');
-    const statusElement = root?.querySelector('[data-notification-status]');
+    const statusElement = document.querySelector('[data-notification-status]');
     const trigger = root?.querySelector('[data-notification-toggle]');
 
     if (countElement instanceof HTMLElement) {
@@ -141,7 +191,7 @@ function updateUnreadCount(unreadCount) {
     }
 
     if (statusElement instanceof HTMLElement) {
-        statusElement.textContent = `Belum dibaca: ${count}`;
+        statusElement.textContent = `${count} belum dibaca`;
     }
 
     if (trigger instanceof HTMLElement) {
@@ -160,33 +210,37 @@ function showNotificationToast(notification) {
     const typeLabel = typeof notification.type_label === 'string' ? notification.type_label : 'Notifikasi';
 
     const toastElement = document.createElement('div');
-    toastElement.className = 'toast border-start border-4 border-primary shadow';
+    toastElement.className = 'toast kost-notification-toast';
     toastElement.setAttribute('role', 'alert');
     toastElement.setAttribute('aria-live', 'assertive');
     toastElement.setAttribute('aria-atomic', 'true');
 
     const header = document.createElement('div');
-    header.className = 'toast-header bg-primary-subtle';
+    header.className = 'toast-header';
 
     const icon = document.createElement('i');
-    icon.className = `bi ${safeIconClass(notification.icon)} me-2 text-primary`;
+    icon.className = `bi ${safeIconClass(notification.icon)} kost-notification-toast-icon`;
     icon.setAttribute('aria-hidden', 'true');
 
+    const heading = document.createElement('div');
+    heading.className = 'kost-notification-toast-heading';
+
     const titleElement = document.createElement('strong');
-    titleElement.className = 'me-auto';
+    titleElement.className = 'kost-notification-toast-title';
     titleElement.textContent = title;
 
     const typeElement = document.createElement('small');
-    typeElement.className = 'text-muted';
+    typeElement.className = 'kost-notification-toast-type';
     typeElement.textContent = typeLabel;
+    heading.append(titleElement, typeElement);
 
     const closeButton = document.createElement('button');
     closeButton.type = 'button';
-    closeButton.className = 'btn-close ms-2';
+    closeButton.className = 'btn-close kost-notification-toast-close';
     closeButton.setAttribute('data-bs-dismiss', 'toast');
     closeButton.setAttribute('aria-label', 'Tutup');
 
-    header.append(icon, titleElement, typeElement, closeButton);
+    header.append(icon, heading, closeButton);
 
     const body = document.createElement('div');
     body.className = 'toast-body';
@@ -198,7 +252,7 @@ function showNotificationToast(notification) {
     if (notification.open_url || notificationId(notification)) {
         const openButton = document.createElement('button');
         openButton.type = 'button';
-        openButton.className = 'btn btn-sm btn-outline-primary mt-2';
+        openButton.className = 'btn btn-sm btn-outline-primary mt-2 kost-notification-toast-action';
         openButton.textContent = 'Lihat';
         openButton.setAttribute('data-notification-open', '');
         openButton.dataset.notificationId = notificationId(notification);
@@ -279,10 +333,15 @@ async function refreshNotifications() {
         const incomingNotifications = notifications.filter((notification) => (
             Boolean(notification.is_unread)
             && !knownNotificationIds.has(notificationId(notification))
+            && !announcedNotificationIds.has(notificationId(notification))
             && notificationId(notification) !== ''
         ));
 
-        incomingNotifications.forEach(showNotificationToast);
+        incomingNotifications.forEach((notification) => {
+            announcedNotificationIds.add(notificationId(notification));
+            showNotificationToast(notification);
+        });
+        saveAnnouncedNotificationIds();
 
         knownNotificationIds = new Set(notifications.map(notificationId).filter(Boolean));
     } catch (error) {
@@ -312,6 +371,7 @@ document.addEventListener('click', (event) => {
 document.addEventListener('DOMContentLoaded', () => {
     if (!notificationRoot()) return;
 
+    announcedNotificationIds = loadAnnouncedNotificationIds();
     refreshNotifications();
     window.setInterval(refreshNotifications, POLL_INTERVAL_MS);
 });

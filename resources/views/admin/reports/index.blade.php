@@ -8,18 +8,23 @@
     $unpaidCount = count($r['unpaid_items']);
     $reportGeneratedAt = \Illuminate\Support\Carbon::now()->format('d/m/Y H:i');
     $periodName = $r['period_label'].' '.$r['period'];
+    $periodPickerLabel = in_array($r['type'], ['monthly', 'six_months'], true)
+        ? \Illuminate\Support\Carbon::parse($r['period'].'-01')->locale('id')->translatedFormat('M Y')
+        : '';
 @endphp
 
 @section('page_title', 'Laporan keuangan')
 
 @section('content')
 <div class="report-page" data-report-page>
-    <header class="kost-page-header report-header">
+    <header class="kost-dashboard-hero admin-management-hero report-header">
         <div class="report-letterhead">
-            <p class="report-eyebrow">eM-Kost · Kost Rancang</p>
-            <h1 class="kost-page-title report-title">LAPORAN KEUANGAN E-M-KOST</h1>
-            <p class="text-muted small mb-0 report-screen-subtitle">Laporan keuangan · data dari transaksi tercatat; sewa kamar saja; tanpa denda.</p>
-            <p class="report-subtitle"><a href="{{ route('admin.dashboard') }}">← Dashboard admin</a></p>
+            <p class="kost-dashboard-hero-kicker"><i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i> eM-Kost · Laporan</p>
+            <h1 class="report-title">Laporan Keuangan</h1>
+            <p class="text-muted small mb-0 report-screen-subtitle">Ringkasan transaksi dan tagihan sewa kamar untuk periode terpilih.</p>
+        </div>
+        <div class="kost-dashboard-hero-actions report-header-actions">
+            <a href="{{ route('admin.dashboard') }}" class="btn kost-dashboard-hero-secondary report-subtitle"><i class="bi bi-arrow-left" aria-hidden="true"></i> Dashboard</a>
         </div>
     </header>
 
@@ -31,42 +36,64 @@
 
     {{-- Pilihan + filter periode --}}
     <div class="kost-card p-3 mb-4 report-filter">
-        <form method="GET" action="{{ route('admin.laporan.index') }}" class="row g-2 align-items-end">
-            <div class="col-12 col-md-3">
-                <label for="type" class="form-label small mb-1">Jenis laporan</label>
-                <select name="type" id="type" class="form-select form-select-sm" required>
-                    @foreach ([
-                        'weekly' => 'Mingguan (Perminggu)',
-                        'monthly' => 'Bulanan (Perbulan)',
-                        'six_months' => 'Enam Bulanan (Per 6 Bulan)',
-                        'yearly' => 'Tahunan (Pertahun)',
-                    ] as $value => $label)
-                        <option value="{{ $value }}" @selected($r['type'] === $value)>{{ $label }}</option>
-                    @endforeach
-                </select>
+        <form method="GET" action="{{ route('admin.laporan.index') }}" class="report-filter-form" data-month-picker-form>
+            <div class="report-filter-fields">
+                <div>
+                    <label for="type" class="form-label small mb-1">Jenis laporan</label>
+                    <select name="type" id="type" class="form-select form-select-sm" required>
+                        @foreach ([
+                            'weekly' => 'Mingguan (Perminggu)',
+                            'monthly' => 'Bulanan (Perbulan)',
+                            'six_months' => 'Enam Bulanan (Per 6 Bulan)',
+                            'yearly' => 'Tahunan (Pertahun)',
+                        ] as $value => $label)
+                            <option value="{{ $value }}" @selected($r['type'] === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="{{ in_array($r['type'], ['monthly', 'six_months'], true) ? 'periodPickerButton' : 'period' }}"
+                        class="form-label small mb-1 @if (in_array($r['type'], ['monthly', 'six_months'], true)) visually-hidden @endif">
+                        @if ($r['type'] === 'weekly') Periode (minggu) @elseif ($r['type'] === 'monthly' || $r['type'] === 'six_months') Periode @else Periode (YYYY) @endif
+                    </label>
+                    @if ($r['type'] === 'weekly')
+                        <input type="week" name="period" id="period" value="{{ $r['period'] }}" class="form-control form-control-sm" required>
+                    @elseif ($r['type'] === 'monthly' || $r['type'] === 'six_months')
+                        <div class="report-month-picker">
+                            <input type="hidden" name="period" id="period" value="{{ $r['period'] }}" data-kost-month-picker required>
+                            <button type="button" class="btn date-picker-trigger" id="periodPickerButton"
+                                aria-labelledby="periodPickerLabel periodPickerValue" aria-haspopup="dialog"
+                                aria-expanded="false" aria-controls="periodPickerCalendar" data-kost-month-picker-trigger>
+                                <span class="visually-hidden" id="periodPickerLabel">Periode laporan</span>
+                                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                                <span class="date-picker-trigger-value" id="periodPickerValue" data-kost-month-picker-value>{{ $periodPickerLabel }}</span>
+                                <i class="bi bi-chevron-down date-picker-trigger-chevron" aria-hidden="true"></i>
+                            </button>
+                            <div class="invalid-feedback" data-kost-month-picker-error @if (! $errors->has('period')) hidden @endif>
+                                @error('period'){{ $message }}@else Pilih periode laporan.@enderror
+                            </div>
+                        </div>
+                    @else
+                        <input type="number" name="period" id="period" value="{{ $r['period'] }}" class="form-control form-control-sm" min="2000" max="2100" required>
+                    @endif
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm report-filter-submit"><i class="bi bi-funnel" aria-hidden="true"></i> Tampilkan</button>
             </div>
-            <div class="col-12 col-md-3">
-                <label for="period" class="form-label small mb-1">
-                    @if ($r['type'] === 'weekly') Periode (minggu) @elseif ($r['type'] === 'monthly' || $r['type'] === 'six_months') Periode (YYYY-MM) @else Periode (YYYY) @endif
-                </label>
-                @if ($r['type'] === 'weekly')
-                    <input type="week" name="period" id="period" value="{{ $r['period'] }}" class="form-control form-control-sm" required>
-                @elseif ($r['type'] === 'monthly' || $r['type'] === 'six_months')
-                    <input type="month" name="period" id="period" value="{{ $r['period'] }}" class="form-control form-control-sm" required>
-                @else
-                    <input type="number" name="period" id="period" value="{{ $r['period'] }}" class="form-control form-control-sm" min="2000" max="2100" required>
-                @endif
+            <div class="report-filter-actions" aria-label="Aksi laporan">
+                <span class="report-filter-actions-label">Ekspor &amp; bagikan</span>
+                <a href="{{ route('admin.laporan.export', ['type' => $r['type'], 'period' => $r['period']]) }}" class="btn btn-success btn-sm report-action"><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Excel</a>
+                <button type="button" class="btn btn-outline-primary btn-sm report-action" onclick="window.print(); return false;"><i class="bi bi-printer" aria-hidden="true"></i> Cetak</button>
+                <a href="{{ route('admin.laporan.index', ['type' => $r['type'], 'period' => $r['period'], 'notify' => 1]) }}" class="btn btn-outline-secondary btn-sm report-action"><i class="bi bi-share" aria-hidden="true"></i> Bagikan + notifikasi</a>
             </div>
-            <div class="col-12 col-sm-auto"><button type="submit" class="btn btn-primary btn-sm w-100">Filter</button></div>
-            <div class="col-12 col-sm-auto"><a href="{{ route('admin.laporan.export', ['type' => $r['type'], 'period' => $r['period']]) }}" class="btn btn-success btn-sm w-100 report-action"><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Buat File Excel</a></div>
-            <div class="col-12 col-sm-auto"><button type="button" class="btn btn-outline-primary btn-sm w-100 report-action" onclick="window.print(); return false;"><i class="bi bi-printer" aria-hidden="true"></i> Cetak Sekaligus</button></div>
-            <div class="col-12 col-sm-auto"><a href="{{ route('admin.laporan.index', ['type' => $r['type'], 'period' => $r['period'], 'notify' => 1]) }}" class="btn btn-outline-secondary btn-sm w-100 report-action"><i class="bi bi-share" aria-hidden="true"></i> Bagikan + notifikasi laporan</a></div>
         </form>
     </div>
 
     {{-- C. Ringkasan Keuangan --}}
     <section class="report-section" aria-labelledby="report-summary-title">
-        <h2 class="h5 report-section-title" id="report-summary-title">Ringkasan Keuangan</h2>
+        <div class="report-summary-heading">
+            <h2 class="h5 report-section-title" id="report-summary-title">Ringkasan Keuangan</h2>
+            <span class="report-summary-period"><i class="bi bi-calendar-range me-1" aria-hidden="true"></i>{{ $periodName }}</span>
+        </div>
         <div class="row g-3 mb-4 admin-kpis report-kpis">
             <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card report-kpi-card report-kpi-success">
                 <div class="kost-kpi-label">Total Pembayaran Diterima<span class="visually-hidden"> Total pembayaran yang sudah dibayar</span></div>
@@ -94,9 +121,15 @@
     {{-- Rekap per periode --}}
     <section class="report-section report-period-summary" aria-labelledby="report-period-title">
         <h2 class="h5 report-section-title" id="report-period-title">Rekap {{ $r['period_label'] }} {{ $r['period'] }}</h2>
-        <div class="report-period-grid">
-            <div><span>Rentang</span><strong>{{ $r['start'] }} — {{ $r['inclusive_end'] }}</strong></div>
-            <div><span>Total tagihan periode</span><strong>Rp {{ number_format($r['invoice_total_period'], 0, ',', '.') }}</strong></div>
+        <div class="report-period-card">
+            <div class="report-period-range">
+                <span class="report-period-icon" aria-hidden="true"><i class="bi bi-calendar3"></i></span>
+                <div><span>Rentang laporan</span><strong>{{ $r['start'] }} — {{ $r['inclusive_end'] }}</strong></div>
+            </div>
+            <div class="report-period-total">
+                <span>Total tagihan periode</span>
+                <strong>Rp {{ number_format($r['invoice_total_period'], 0, ',', '.') }}</strong>
+            </div>
         </div>
     </section>
 
@@ -104,10 +137,16 @@
     <section class="report-section report-table-section" aria-labelledby="report-paid-title" data-dynamic-list data-dynamic-list-unit="pembayaran">
         <div class="report-section-header d-flex justify-content-between align-items-center mb-3">
             <div><h2 class="h5 mb-1" id="report-paid-title">Rekap Pembayaran</h2><p class="small text-muted mb-0">Sudah Dibayar · pembayaran diterima pada periode ini</p></div>
-            <span class="badge text-bg-success">{{ $paidCount }}</span>
+            <span class="report-section-count report-section-count-success" aria-label="{{ $paidCount }} pembayaran">
+                <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                <span>{{ $paidCount }} pembayaran</span>
+            </span>
         </div>
         @if ($r['transactions']->isEmpty())
-            <div class="alert alert-secondary" role="status">Tidak ada pembayaran yang sudah dibayar pada periode ini.</div>
+            <div class="report-empty-state" role="status">
+                <span class="report-empty-icon" aria-hidden="true"><i class="bi bi-wallet2"></i></span>
+                <div><strong>Belum ada pembayaran diterima</strong><p>Tidak ada transaksi lunas yang tercatat untuk periode ini.</p></div>
+            </div>
         @else
             <x-dynamic-list-toolbar
                 id="reportPaid"
@@ -128,7 +167,7 @@
                     ['value' => 'name-asc', 'label' => 'Penghuni A–Z', 'key' => 'name', 'type' => 'string', 'direction' => 'asc'],
                 ]" />
 
-            <div class="table-responsive report-table-responsive">
+            <div class="table-responsive report-table-responsive report-mobile-cards">
                 <table class="table report-table report-table-paid" id="reportPaidTable">
                     <caption class="visually-hidden">Rekap pembayaran yang sudah dibayar</caption>
                     <thead><tr>
@@ -173,15 +212,15 @@
                                 data-name="{{ $userName }}"
                                 data-amount="{{ $amount }}"
                                 data-created-at="{{ $paidAtTimestamp }}">
-                                <td class="report-col-number" data-row-number>{{ $loop->iteration }}</td>
-                                <td>{{ $userName ?: '—' }}</td>
-                                <td>{{ $roomNumber ?: '—' }}</td>
-                                <td>{{ $invoiceNo }}</td>
-                                <td>{{ $invoiceMonth ?: '—' }}</td>
-                                <td class="report-date">{{ $paidDate }}</td>
-                                <td>{{ $paymentMethod ?: '—' }}</td>
-                                <td>{{ $payment->sender_name ?? '—' }}</td>
-                                <td class="report-number">Rp {{ number_format($amount, 0, ',', '.') }}</td>
+                                <td class="report-col-number" data-row-number data-label="No.">{{ $loop->iteration }}</td>
+                                <td data-label="Nama penghuni">{{ $userName ?: '—' }}</td>
+                                <td data-label="Kamar">{{ $roomNumber ?: '—' }}</td>
+                                <td data-label="No. tagihan">{{ $invoiceNo }}</td>
+                                <td data-label="Bulan tagihan">{{ $invoiceMonth ?: '—' }}</td>
+                                <td class="report-date" data-label="Tanggal pembayaran">{{ $paidDate }}</td>
+                                <td data-label="Metode pembayaran">{{ $paymentMethod ?: '—' }}</td>
+                                <td data-label="Pengirim">{{ $payment->sender_name ?? '—' }}</td>
+                                <td class="report-number" data-label="Nominal pembayaran">Rp {{ number_format($amount, 0, ',', '.') }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -194,14 +233,15 @@
     <section class="report-section report-table-section" aria-labelledby="report-unpaid-title" data-dynamic-list data-dynamic-list-unit="tagihan">
         <div class="report-section-header d-flex justify-content-between align-items-center mb-3">
             <div><h2 class="h5 mb-1" id="report-unpaid-title">Tagihan Belum Dibayar</h2><p class="small text-muted mb-0">Belum Dibayar · sisa tagihan pada periode ini</p></div>
-            <span class="badge text-bg-danger">{{ $unpaidCount }}</span>
+            <span class="report-section-count report-section-count-danger" aria-label="{{ $unpaidCount }} tagihan">
+                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                <span>{{ $unpaidCount }} tagihan</span>
+            </span>
         </div>
-        <p class="small text-muted report-table-note">
-            Tagihan belum dibayar pada periode ini:
-            <strong>{{ $r['unpaid_count'] }}</strong> tagihan ·
-            <strong>Rp {{ number_format($r['unpaid_period_total'], 0, ',', '.') }}</strong>.
-            Excel juga memuat nominal belum bayar, bulan, dan tagihan ke-berapa.
-        </p>
+        <div class="report-unpaid-summary">
+            <span><i class="bi bi-info-circle" aria-hidden="true"></i> {{ $r['unpaid_count'] }} tagihan belum lunas</span>
+            <strong>Rp {{ number_format($r['unpaid_period_total'], 0, ',', '.') }}</strong>
+        </div>
         @if ($r['unpaid_items'] === [])
             <div class="alert alert-secondary" role="status">Tidak ada tagihan belum dibayar pada periode ini.</div>
         @else
@@ -224,22 +264,17 @@
                     ['value' => 'name-asc', 'label' => 'Penghuni A–Z', 'key' => 'name', 'type' => 'string', 'direction' => 'asc'],
                 ]" />
 
-            <div class="table-responsive report-table-responsive">
+            <div class="table-responsive report-table-responsive report-mobile-cards">
                 <table class="table report-table report-table-unpaid" id="reportUnpaidTable">
                     <caption class="visually-hidden">Daftar tagihan belum dibayar</caption>
                     <thead><tr>
-                        <th scope="col" class="report-col-number">No.</th>
                         <th scope="col">Nama Penghuni</th>
                         <th scope="col">Kamar</th>
-                        <th scope="col">No. Tagihan</th>
-                        <th scope="col">Bulan Tagihan</th>
-                        <th scope="col">Bulan</th>
-                        <th scope="col">Tagihan Ke</th>
-                        <th scope="col" class="report-number">Total Tagihan</th>
-                        <th scope="col" class="report-number">Sudah Dibayar</th>
+                        <th scope="col">Tagihan</th>
                         <th scope="col" class="report-number">Sisa Pembayaran<span class="visually-hidden"> Nominal Belum Bayar</span></th>
                         <th scope="col">Jatuh Tempo</th>
                         <th scope="col">Status</th>
+                        <th scope="col">Rincian</th>
                     </tr></thead>
                     <tbody data-dynamic-list-items>
                         @foreach ($r['unpaid_items'] as $item)
@@ -251,6 +286,7 @@
                                 $periodTimestamp = $item['period_start'] ? \Illuminate\Support\Carbon::parse($item['period_start'])->getTimestamp() : 0;
                                 $userName = $item['user'] ?: '';
                                 $roomNumber = $item['room'] ?: '';
+                                $invoicePeriod = $item['invoice_month'] ?: '—';
                                 $statusBadge = match ($item['status']) {
                                     'Terlambat', 'Ditolak' => 'text-bg-danger',
                                     'Menunggu verifikasi', 'Belum dibayar' => 'text-bg-warning',
@@ -275,18 +311,26 @@
                                 data-name="{{ $userName }}"
                                 data-amount="{{ $remaining }}"
                                 data-created-at="{{ $dueTimestamp ?: $periodTimestamp }}">
-                                <td class="report-col-number" data-row-number>{{ $loop->iteration }}</td>
-                                <td>{{ $userName ?: '—' }}</td>
-                                <td>{{ $roomNumber ?: '—' }}</td>
-                                <td>#{{ $item['invoice_no'] }}</td>
-                                <td>{{ $item['invoice_month'] ?: '—' }}</td>
-                                <td>{{ $item['month'] ?: '—' }}</td>
-                                <td>{{ $item['invoice_sequence'] }}</td>
-                                <td class="report-number">Rp {{ number_format($totalAmount, 0, ',', '.') }}</td>
-                                <td class="report-number">Rp {{ number_format($acceptedAmount, 0, ',', '.') }}</td>
-                                <td class="report-number">Rp {{ number_format($remaining, 0, ',', '.') }}</td>
-                                <td class="report-date">{{ $item['due_date'] ?: '—' }}</td>
-                                <td><span class="badge {{ $statusBadge }} report-status">{{ $item['status'] }}</span></td>
+                                <td data-label="Nama penghuni">{{ $userName ?: '—' }}</td>
+                                <td data-label="Kamar">{{ $roomNumber ?: '—' }}</td>
+                                <td data-label="Tagihan">
+                                    <strong>#{{ $item['invoice_no'] }}</strong>
+                                    <span class="report-cell-subtitle">{{ $invoicePeriod }}</span>
+                                </td>
+                                <td class="report-number" data-label="Sisa pembayaran"><strong>Rp {{ number_format($remaining, 0, ',', '.') }}</strong></td>
+                                <td class="report-date" data-label="Jatuh tempo">{{ $item['due_date'] ?: '—' }}</td>
+                                <td data-label="Status"><span class="badge {{ $statusBadge }} report-status">{{ $item['status'] }}</span></td>
+                                <td data-label="Rincian">
+                                    <details class="report-row-details">
+                                        <summary>Detail</summary>
+                                        <dl>
+                                            <div><dt>Bulan</dt><dd>{{ $item['month'] ?: '—' }}</dd></div>
+                                            <div><dt>Tagihan Ke</dt><dd>{{ $item['invoice_sequence'] }}</dd></div>
+                                            <div><dt>Total Tagihan</dt><dd>Rp {{ number_format($totalAmount, 0, ',', '.') }}</dd></div>
+                                            <div><dt>Sudah Dibayar</dt><dd>Rp {{ number_format($acceptedAmount, 0, ',', '.') }}</dd></div>
+                                        </dl>
+                                    </details>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -295,15 +339,5 @@
         @endif
     </section>
 
-    {{-- F. Ringkasan Akhir --}}
-    <section class="report-section report-final-summary" aria-labelledby="report-final-title">
-        <h2 class="h5 report-section-title" id="report-final-title">Ringkasan Akhir</h2>
-        <dl class="report-final-grid">
-            <div><dt>Total tagihan periode</dt><dd>Rp {{ number_format($r['invoice_total_period'], 0, ',', '.') }}</dd></div>
-            <div><dt>Total pembayaran diterima</dt><dd>Rp {{ number_format($r['accepted_total'], 0, ',', '.') }}</dd></div>
-            <div><dt>Total pembayaran tertunggak</dt><dd>Rp {{ number_format($r['unpaid_total'], 0, ',', '.') }}</dd></div>
-            <div><dt>Total tagihan belum dibayar</dt><dd>Rp {{ number_format($r['unpaid_period_total'], 0, ',', '.') }}</dd></div>
-        </dl>
-    </section>
 </div>
 @endsection

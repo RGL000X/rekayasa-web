@@ -36,8 +36,8 @@ Layanan kebersihan langsung, keamanan fisik, renovasi bangunan dan pengelolaan k
 
 ## 6. Alur Utama
 1. Calon penghuni melihat daftar kamar dan detail.
-2. Calon penghuni mendaftar; pengajuan booking dilakukan setelah/ melalui proses pendaftaran dan menunggu persetujuan pemilik.
-3. Admin mengelola data dan menyetujui/menolak booking.
+2. Calon penghuni mendaftar; KTP diverifikasi admin. Verifikasi KTP mengesahkan identitas, tetapi belum mengaktifkan status penghuni.
+3. Calon penghuni mengajukan booking; admin menyetujui/menolak. Setelah booking disetujui dan kamar ditetapkan, sistem membuat penghuni aktif dan mengubah peran menjadi Penghuni.
 4. Penghuni melihat tagihan, memilih metode pembayaran sesuai opsi, mengirim konfirmasi/bukti bila diperlukan.
 5. Admin memverifikasi pembayaran; status diperbarui dan riwayat tercatat.
 6. Sistem mengingatkan tagihan mendekati atau melewati jatuh tempo.

@@ -3,14 +3,32 @@
 @section('title', 'Masuk')
 
 @section('content')
-<div class="row justify-content-center">
-    <div class="col-12 col-sm-8 col-md-5">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <h1 class="h3 mb-3">Masuk</h1>
-                <p class="text-muted">Dashboard menyesuaikan peran akun kamu.</p>
+<div class="login-page">
+    <div class="login-page-shell">
+        <aside class="login-welcome-panel">
+            <span class="login-welcome-mark"><i class="bi bi-house-heart" aria-hidden="true"></i></span>
+            <span class="login-welcome-eyebrow">Selamat datang kembali</span>
+            <h2>Ruang nyaman untuk cerita baru Anda.</h2>
+            <p>Masuk ke eM-Kost untuk mengelola akun dan melanjutkan proses hunian Anda.</p>
+            <ul class="login-welcome-highlights">
+                <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>Informasi kamar dan biaya yang jelas</span></li>
+                <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>Dashboard sesuai peran akun Anda</span></li>
+                <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>Pemesanan dan pembayaran lebih mudah dipantau</span></li>
+            </ul>
+            <div class="login-welcome-decoration" aria-hidden="true"><i class="bi bi-buildings"></i></div>
+        </aside>
 
-                <form method="POST" action="{{ route('login') }}" novalidate>
+        <section class="login-form-panel" aria-labelledby="login-title">
+            <div class="login-form-heading">
+                <span class="login-form-icon"><i class="bi bi-person-lock" aria-hidden="true"></i></span>
+                <div>
+                    <span class="home-section-kicker">Akses akun</span>
+                    <h1 id="login-title">Masuk</h1>
+                    <p>Gunakan email dan password yang terdaftar.</p>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ route('login') }}" novalidate>
                     @csrf
 
                     <div class="mb-3">
@@ -34,17 +52,15 @@
                         <label class="form-check-label" for="remember">Ingat saya</label>
                     </div>
 
-                    <button type="submit" class="btn btn-primary w-100">Masuk</button>
-                </form>
+                    <button type="submit" class="btn btn-primary login-submit-button">
+                        Masuk <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                    </button>
+            </form>
 
-                <div class="mt-3 text-center">
-                    <a href="{{ route('password.request') }}">Lupa password?</a>
-                </div>
-                <hr>
-                <p class="text-center mb-0">
-                    Belum punya akun? <a href="{{ route('register') }}">Daftar</a>
-                </p>
-                <p class="text-center mt-2"><a href="{{ url('/') }}">Kembali ke beranda</a></p>
+            <div class="login-form-links">
+                <a href="{{ route('password.request') }}">Lupa password?</a>
+                <p>Belum punya akun? <a href="{{ route('register') }}">Daftar sekarang</a></p>
+                <a class="login-home-link" href="{{ route('home') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Kembali ke beranda</a>
             </div>
         </div>
     </div>

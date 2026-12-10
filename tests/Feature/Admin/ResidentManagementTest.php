@@ -35,10 +35,14 @@ class ResidentManagementTest extends TestCase
     public function approving_booking_creates_resident_links_room_and_sets_tenant(): void
     {
         $start = Carbon::parse('2026-12-10');
-        $user = User::factory()->prospective()->create(['id_card_verified_at' => now()]);
+        $user = User::factory()->prospective()->create([
+            'id_card_verified_at' => now(),
+            'id_card_verification_status' => User::ID_CARD_VERIFICATION_ACCEPTED,
+        ]);
         $booking = Booking::factory()->create(['room_id' => $this->room->id, 'user_id' => $user->id, 'status' => Booking::STATUS_PENDING,
             'start_date' => $start->format('Y-m-d'), 'end_date' => $start->copy()->addMonthNoOverflow()->format('Y-m-d')]);
 
+        $this->assertSame(User::ROLE_PROSPECTIVE, $user->fresh()->role);
         $this->actingAs($this->admin)->post(route('admin.bookings.approve', $booking))->assertRedirect();
 
         // penghuni-kamar konsisten
@@ -66,6 +70,37 @@ class ResidentManagementTest extends TestCase
     {
         Resident::factory()->create(['room_id' => $this->room->id]);
         $this->actingAs($this->admin)->get(route('admin.penghuni.index'))->assertOk()->assertSee('Kelola Penghuni');
+    }
+
+    /** @test */
+    public function admin_resident_detail_has_clear_responsive_summary_and_statuses(): void
+    {
+        $user = User::factory()->tenant()->create([
+            'name' => 'Penghuni Detail',
+            'email' => 'penghuni.detail@example.test',
+        ]);
+        $resident = Resident::factory()->create([
+            'room_id' => $this->room->id,
+            'user_id' => $user->id,
+            'start_date' => '2026-12-01',
+            'status' => Resident::STATUS_ACTIVE,
+            'exit_note' => null,
+        ]);
+
+        $this->actingAs($this->admin)->get(route('admin.penghuni.show', $resident))
+            ->assertOk()
+            ->assertSee('resident-detail-page', false)
+            ->assertSee('booking-detail-hero', false)
+            ->assertSee('Ringkasan penghuni')
+            ->assertSee('Penghuni Detail')
+            ->assertSee('penghuni.detail@example.test')
+            ->assertSee('Status kamar')
+            ->assertSee('Aktif')
+            ->assertSee('Tersedia')
+            ->assertSee('01/12/2026')
+            ->assertSee('Belum ditentukan')
+            ->assertSee('Tidak ada catatan')
+            ->assertSee(route('admin.penghuni.index'), false);
     }
 
     /** @test */
@@ -116,6 +151,9 @@ class ResidentManagementTest extends TestCase
             ->assertSee($user->email)
             ->assertSee($user->whatsapp)
             ->assertSee($user->origin_address)
+            ->assertSee('ktp-review-layout', false)
+            ->assertSee('Panduan pemeriksaan')
+            ->assertSee('Keputusan verifikasi')
             ->assertSee('Foto / dokumen KTP')
             ->assertSee('Foto KTP '.$user->name, false)
             ->assertSee(route('user.id-card', $user), false)
@@ -133,7 +171,9 @@ class ResidentManagementTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.penghuni.verify', $user))
             ->assertOk()
             ->assertSee('KTP tidak ditemukan atau belum diunggah')
-            ->assertSee('Verifikasi keberadaan dan kebenaran KTP belum dapat dilakukan');
+            ->assertSee('Verifikasi keberadaan dan kebenaran KTP belum dapat dilakukan')
+            ->assertSee('ktp-document-placeholder-danger', false)
+            ->assertDontSee('Keputusan verifikasi');
 
         $this->actingAs(User::factory()->tenant()->create())->get(route('admin.penghuni.verify', $user))->assertForbidden();
     }
@@ -203,6 +243,9 @@ class ResidentManagementTest extends TestCase
         $this->assertStringContainsString('Aktif', $html);
         $this->assertStringContainsString('Tidak aktif', $html);
         $this->assertStringContainsString('Lihat Detail', $html);
+        $this->assertStringContainsString('admin-management-hero', $html);
+        $this->assertStringContainsString('admin-compact-actions', $html);
+        $this->assertStringContainsString('Aksi lainnya untuk Penghuni Aktif', $html);
         $this->assertStringContainsString(route('admin.penghuni.show', $activeResident), $html);
         $this->assertStringContainsString('Calon Menunggu', $html);
         $this->assertStringContainsString('Calon Ditolak', $html);
@@ -210,7 +253,7 @@ class ResidentManagementTest extends TestCase
     }
 
     /** @test */
-    public function active_penghuni_has_nonaktifkan_and_usir_actions_with_confirmation(): void
+    public function active_penghuni_has_styled_action_modals_without_nested_confirmation(): void
     {
         $tenant = User::factory()->tenant()->create(['name' => 'Penghuni Bermasalah']);
         $resident = Resident::factory()->create(['room_id' => $this->room->id, 'user_id' => $tenant->id, 'status' => Resident::STATUS_ACTIVE]);
@@ -230,9 +273,10 @@ class ResidentManagementTest extends TestCase
         $this->assertStringContainsString('min="1"', $html);
         $this->assertStringContainsString('max="2"', $html);
         $this->assertStringContainsString('Maksimal 2 hari', $html);
-        $this->assertStringContainsString('data-confirm-title="Nonaktifkan penghuni"', $html);
-        $this->assertStringContainsString('data-confirm-title="Usir penghuni"', $html);
-        $this->assertStringContainsString('data-confirm-variant="btn-danger"', $html);
+        $this->assertStringContainsString('kost-resident-action-modal', $html);
+        $this->assertStringContainsString('kost-modal-icon-danger', $html);
+        $this->assertStringNotContainsString('data-confirm-title="Nonaktifkan penghuni"', $html);
+        $this->assertStringNotContainsString('data-confirm-title="Usir penghuni"', $html);
         $this->assertStringContainsString('name="_token"', $html);
     }
 

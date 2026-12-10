@@ -14,7 +14,7 @@ class ComplaintService
     public function __construct(protected NotificationService $notifications) {}
 
     /** Penghuni mengajukan keluhan; kamar otomatis kamar aktifnya; status submitted; event dicatat. */
-    public function submit(User $user, string $title, string $description, ?int $roomId = null): Complaint
+    public function submit(User $user, string $title, string $description, ?int $roomId = null, ?string $photoPath = null): Complaint
     {
         $roomId ??= $this->activeRoomId($user);
 
@@ -22,12 +22,13 @@ class ComplaintService
         // Kamar harus kamar penghuni sendiri (atau admin).
         abort_unless($user->isAdmin() || $this->ownsRoom($user, $roomId), 403);
 
-        return DB::transaction(function () use ($user, $title, $description, $roomId) {
+        return DB::transaction(function () use ($user, $title, $description, $roomId, $photoPath) {
             $complaint = Complaint::create([
                 'user_id' => $user->id,
                 'room_id' => $roomId,
                 'title' => $title,
                 'description' => $description,
+                'photo_path' => $photoPath,
                 'status' => Complaint::STATUS_SUBMITTED,
             ]);
 

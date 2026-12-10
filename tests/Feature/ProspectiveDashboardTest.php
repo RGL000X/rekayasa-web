@@ -34,7 +34,10 @@ class ProspectiveDashboardTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Dashboard Calon penghuni')
-            ->assertSee('Kamar tersedia')->assertSee('Cari Kamar')
+            ->assertSee('kost-dashboard-hero', false)
+            ->assertSee('Ruang calon penghuni')
+            ->assertSee('kost-dashboard-card', false)
+            ->assertSee('Kamar tersedia')->assertSee('Cari kamar')
             ->assertSee('Pengajuan booking kamu')
             ->assertSee('Menunggu persetujuan')
             ->assertSee('A01')

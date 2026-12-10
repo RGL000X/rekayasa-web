@@ -55,10 +55,40 @@ class PaymentHistoryTest extends TestCase
         Payment::factory()->create(['invoice_id' => $this->invoice->id, 'user_id' => $this->other->id, 'amount' => 5, 'status' => Payment::STATUS_ACCEPTED]); // user lain
 
         $this->actingAs($this->tenant)->get(route('tenant.payments'))->assertOk()
+            ->assertSee('tenant-payments-page', false)
+            ->assertSee('<details class="page-summary-disclosure">', false)
+            ->assertSee('payment-kpis', false)
+            ->assertSee('payment-card', false)
+            ->assertSee('payment-card-summary', false)
+            ->assertSee('Daftar tagihan')
+            ->assertSee('Jatuh tempo')
             ->assertSee('Rp 1.000.000')->assertDontSee('Rp 999.999');
 
         $this->actingAs($this->tenant)->get(route('tenant.riwayat'))->assertOk()
+            ->assertSee('tenant-history-page', false)
+            ->assertSee('<details class="page-summary-disclosure">', false)
+            ->assertSee('payment-kpis', false)
+            ->assertSee('tenant-history-card', false)
+            ->assertSee('Total pembayaran')
+            ->assertSee('Diterima')
             ->assertSee('Rp 1.000.000')->assertDontSee('Rp 5', false);
+    }
+
+    /** @test */
+    public function empty_payments_page_shows_a_helpful_empty_state(): void
+    {
+        $this->invoice->delete();
+
+        $this->actingAs($this->tenant)->get(route('tenant.payments'))
+            ->assertOk()
+            ->assertSee('kost-dashboard-empty', false)
+            ->assertSee('Belum ada tagihan')
+            ->assertSee(route('tenant.dashboard'), false);
+
+        $this->actingAs($this->tenant)->get(route('tenant.riwayat'))->assertOk()
+            ->assertSee('tenant-history-empty', false)
+            ->assertSee('Belum ada transaksi')
+            ->assertSee(route('tenant.payments'), false);
     }
 
     /** @test */

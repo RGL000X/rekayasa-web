@@ -1,120 +1,125 @@
 @extends('layout')
 
-@section('title', 'Kamar '.$room->number.' — Kost Rancang')
+@section('title', 'Kamar '.$room->number.' — eM-Kost')
 
 @php
     $available = $room->status === \App\Models\Room::STATUS_AVAILABLE;
     $statusLabel = \App\Support\StatusLabels::room($room->status);
+    $statusTone = match ($room->status) {
+        \App\Models\Room::STATUS_AVAILABLE => 'is-success',
+        \App\Models\Room::STATUS_MAINTENANCE => 'is-warning',
+        default => 'is-neutral',
+    };
     $rent = (float) $room->monthly_rent;
 @endphp
 
 @section('content')
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="{{ route('home') }}">Beranda</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('kamar.index') }}">Kamar</a></li>
-        <li class="breadcrumb-item active" aria-current="page">Kamar {{ $room->number }}</li>
-    </ol>
-</nav>
+<div class="public-room-detail-page">
+    <header class="kost-dashboard-hero booking-detail-hero public-room-detail-hero">
+        <div class="kost-dashboard-hero-copy">
+            <p class="kost-dashboard-hero-kicker"><i class="bi bi-door-open-fill" aria-hidden="true"></i> Detail kamar</p>
+            <h1>Kamar {{ $room->number }}</h1>
+            <p><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ $room->building?->name ?? 'Gedung belum ditentukan' }} · Lantai {{ $room->floor ?? '—' }} · Ukuran {{ $room->size ?: '—' }}</p>
+        </div>
+        <div class="kost-dashboard-hero-actions">
+            <span class="booking-detail-hero-status {{ $statusTone }}">
+                <i class="bi bi-circle-fill" aria-hidden="true"></i>{{ $statusLabel }}
+            </span>
+            <a href="{{ route('kamar.index') }}" class="btn kost-dashboard-hero-secondary public-room-detail-back">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i> Kembali ke daftar kamar
+            </a>
+        </div>
+    </header>
 
-<p><a href="{{ route('kamar.index') }}" class="btn btn-outline-secondary btn-sm">← Kembali</a></p>
-
-<h1 class="h3 mb-3">Kamar {{ $room->number }}</h1>
-
-<div class="row g-4">
-    {{-- Kolom kiri: foto kamar --}}
-    <div class="col-12 col-lg-7">
-        @if ($room->photo)
-            <img src="{{ $room->photo }}" class="img-fluid rounded border w-100" alt="Foto kamar {{ $room->number }}">
-        @else
-            <div class="ratio ratio-4x3 bg-body-tertiary border rounded d-flex align-items-center justify-content-center text-muted"
-                role="img" aria-label="Foto kamar {{ $room->number }}">
-                <span>Foto kamar</span>
+    <div class="public-room-detail-main">
+        <div class="public-room-detail-media">
+            @if ($room->photo)
+                <img src="{{ $room->photo }}" alt="Foto kamar {{ $room->number }}" class="public-room-detail-photo">
+            @else
+                <div class="public-room-detail-photo-placeholder" role="img" aria-label="Foto kamar {{ $room->number }} belum tersedia">
+                    <i class="bi bi-door-open" aria-hidden="true"></i>
+                    <span>Foto kamar belum tersedia</span>
+                </div>
+            @endif
+            <div class="public-room-detail-image-caption">
+                <i class="bi bi-image" aria-hidden="true"></i> Kamar {{ $room->number }} · {{ $room->building?->name ?? 'eM-Kost' }}
             </div>
-        @endif
+        </div>
+
+        <aside class="public-room-booking-card" aria-labelledby="room-booking-title">
+            <span class="public-room-booking-kicker">Harga sewa bulanan</span>
+            <h2 id="room-booking-title">Rp {{ number_format($rent, 0, ',', '.') }}<span>/bulan</span></h2>
+            <div class="public-room-price-breakdown">
+                <div><span>Komponen biaya</span><strong>Sewa kamar saja</strong></div>
+                <div><span>Listrik</span><strong>Tidak termasuk</strong></div>
+                <div class="public-room-price-total"><span>Total per bulan</span><strong>Rp {{ number_format($rent, 0, ',', '.') }}</strong></div>
+            </div>
+            <div class="public-room-availability">
+                <i class="bi bi-calendar-check" aria-hidden="true"></i>
+                <span><small>Tanggal tersedia</small><strong>{{ $room->available_at?->format('d/m/Y') ?? 'Konfirmasi kepada pemilik' }}</strong></span>
+            </div>
+            <div class="public-room-booking-actions">
+                <a href="{{ route('booking.create', $room) }}" class="btn btn-primary btn-lg"
+                    @unless ($available) aria-disabled="true" @endunless>
+                    Ajukan Pemesanan <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+                <a href="#adminContactModal" class="btn btn-outline-primary"
+                    data-bs-toggle="modal" data-bs-target="#adminContactModal">
+                    Hubungi Pemilik
+                </a>
+            </div>
+            <p class="public-room-booking-note"><i class="bi bi-info-circle" aria-hidden="true"></i> Pengajuan menunggu persetujuan pemilik. Ketersediaan akan diverifikasi kembali saat pemesanan.</p>
+        </aside>
     </div>
 
-    {{-- Kolom kanan: panel ringkasan --}}
-    <div class="col-12 col-lg-5">
-        <div class="card"><div class="card-body">
-            <div class="d-flex justify-content-between align-items-start mb-2">
-                <h2 class="h5 mb-0">Kamar {{ $room->number }}</h2>
-                <span class="badge {{ $available ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $statusLabel }}</span>
-            </div>
+    <div class="public-room-detail-lower">
+        <div class="public-room-detail-main-column">
+            @if ($room->description)
+                <section class="public-room-detail-section" aria-labelledby="deskripsi-title">
+                    <span class="public-room-section-icon"><i class="bi bi-card-text" aria-hidden="true"></i></span>
+                    <div>
+                        <h2 id="deskripsi-title">Tentang kamar ini</h2>
+                        <p>{{ $room->description }}</p>
+                    </div>
+                </section>
+            @endif
 
-            <p class="text-muted small mb-3">
-                {{ $room->building?->name }} · Lantai {{ $room->floor }} · Ukuran {{ $room->size }}
-            </p>
+            <section class="public-room-detail-section" aria-labelledby="fasilitas-title">
+                <span class="public-room-section-icon is-success"><i class="bi bi-stars" aria-hidden="true"></i></span>
+                <div class="public-room-section-content">
+                    <h2 id="fasilitas-title">Fasilitas kamar</h2>
+                    <div class="public-room-amenities">
+                        <span><i class="bi bi-droplet" aria-hidden="true"></i> Kamar mandi pribadi</span>
+                        <span><i class="bi bi-wifi" aria-hidden="true"></i> Wi-Fi pribadi</span>
+                    </div>
+                    <p class="public-room-note">Listrik, kompor, dan mesin cuci tidak termasuk dalam fasilitas kost. Selain kamar mandi dan Wi-Fi, penghuni menyediakan barang keperluan sendiri.</p>
+                </div>
+            </section>
+        </div>
 
-            <table class="table table-sm mb-3">
-                <tbody>
-                    <tr><th scope="row" class="fw-normal">Harga sewa</th><td class="text-end">Rp {{ number_format($rent, 0, ',', '.') }}/bulan</td></tr>
-                    {{-- Komponen biaya hanya sewa kamar; listrik, kompor, dan mesin cuci tidak ditangung kost. --}}
-                    <tr><th scope="row" class="fw-normal">Komponen biaya</th><td class="text-end">Sewa kamar saja</td></tr>
-                    <tr><th scope="row" class="fw-normal">Listrik</th><td class="text-end">Tidak ditangung kost</td></tr>
-                    <tr><th scope="row" class="fw-normal">Total</th><td class="text-end fw-semibold">Rp {{ number_format($rent, 0, ',', '.') }}/bulan</td></tr>
-                    <tr><th scope="row" class="fw-normal">Tanggal tersedia</th><td class="text-end">
-                        {{ $room->available_at ? $room->available_at->format('d/m/Y') : '—' }}
-                    </td></tr>
-                </tbody>
-            </table>
+        <div class="public-room-detail-side-column">
+            <section class="public-room-detail-section public-room-location-section" aria-labelledby="lokasi-title">
+                <span class="public-room-section-icon is-location"><i class="bi bi-geo-alt" aria-hidden="true"></i></span>
+                <div>
+                    <h2 id="lokasi-title">Lokasi</h2>
+                    @if ($room->building)
+                        <p><strong>{{ $room->building->name }}</strong><br>{{ $room->building->address ?: 'Alamat belum tersedia.' }}</p>
+                    @else
+                        <p>Data lokasi tidak tersedia.</p>
+                    @endif
+                    <a href="{{ route('location') }}" class="public-room-location-link">Lihat informasi lokasi <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                </div>
+            </section>
 
-            <div class="d-grid gap-2">
-                <a href="{{ route('booking.create', $room) }}" class="btn btn-primary"
-                    @unless ($available) aria-disabled="true" @endunless>
-                    Ajukan Pemesanan
-                </a>
-                <a href="{{ route('location') }}" class="btn btn-outline-secondary">Hubungi Pemilik</a>
-            </div>
-
-            <p class="small text-muted mt-2 mb-0">
-                Pengajuan menunggu persetujuan pemilik; tanggal & ketersediaan diverifikasi ulang saat booking.
-            </p>
-        </div></div>
+            <section class="public-room-terms" aria-labelledby="ketentuan-title">
+                <h2 id="ketentuan-title"><i class="bi bi-clipboard-check" aria-hidden="true"></i> Ketentuan sewa</h2>
+                <ul>
+                    <li>Sewa bulanan dengan masa minimal satu bulan dan dapat diperpanjang.</li>
+                    <li>Tagihan mengikuti tanggal mulai sewa, jatuh tempo lima hari setelah diterbitkan.</li>
+                    <li>Pembayaran melalui transfer atau tunai dan diverifikasi pemilik; tanpa denda otomatis.</li>
+                </ul>
+            </section>
+        </div>
     </div>
 </div>
-
-{{-- Ketentuan --}}
-<section class="py-4" aria-labelledby="ketentuan-title">
-    <h2 id="ketentuan-title" class="h5">Ketentuan</h2>
-    <ul class="text-muted small mb-0">
-        <li>Sewa bulanan, masa minimal 1 bulan, default 1 bulan, bisa diperpanjang.</li>
-        <li>Tagihan per periode sewa; jatuh tempo H+5; siklus dari tanggal mulai sewa.</li>
-        <li>Sewa kamar saja; listrik, kompor, dan mesin cuci tidak ditangung kost.</li>
-        <li>Pembayaran manual (transfer/tunai); verifikasi pemilik; tanpa denda otomatis.</li>
-    </ul>
-</section>
-
-{{-- Deskripsi --}}
-@if ($room->description)
-<section class="py-4" aria-labelledby="deskripsi-title">
-    <h2 id="deskripsi-title" class="h5">Deskripsi</h2>
-    <p class="text-muted">{{ $room->description }}</p>
-</section>
-@endif
-
-{{-- Fasilitas kamar + informasi kost --}}
-<section class="py-4" aria-labelledby="fasilitas-title">
-    <h2 id="fasilitas-title" class="h5">Fasilitas kamar</h2>
-    <ul class="list-group">
-        <li class="list-group-item">Kamar Mandi Pribadi</li>
-        <li class="list-group-item">WiFi Pribadi</li>
-    </ul>
-    <div class="alert alert-info mt-3 mb-0" role="note">
-        <strong>Informasi kamar</strong>
-        <p class="mb-1">Setiap kamar memiliki kamar mandi dan WiFi sendiri.</p>
-        <p class="mb-1">Kost tidak menangung listrik, kompor, dan mesin cuci.</p>
-        <p class="mb-0">Selain ketiga itu, penghuni menyediakan barang keperluan sendiri.</p>
-    </div>
-</section>
-
-{{-- Lokasi --}}
-<section class="py-4" aria-labelledby="lokasi-title">
-    <h2 id="lokasi-title" class="h5">Lokasi</h2>
-    @if ($room->building)
-        <p class="mb-0"><strong>{{ $room->building->name }}</strong><br>{{ $room->building->address }}</p>
-    @else
-        <p class="text-muted mb-0">Data lokasi tidak tersedia.</p>
-    @endif
-</section>
 @endsection

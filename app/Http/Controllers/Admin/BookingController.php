@@ -5,8 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\BookingEvent;
+use App\Models\Resident;
 use App\Models\Room;
+use App\Models\User;
 use App\Services\BookingService;
+use App\Services\InvoiceService;
 use App\Services\NotificationService;
 use App\Services\ResidentService;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +20,12 @@ use Illuminate\View\View;
 
 class BookingController extends Controller
 {
-    public function __construct(protected BookingService $bookings, protected ResidentService $residents, protected NotificationService $notifications) {}
+    public function __construct(
+        protected BookingService $bookings,
+        protected InvoiceService $invoices,
+        protected ResidentService $residents,
+        protected NotificationService $notifications,
+    ) {}
 
     public function index(): View
     {
@@ -43,14 +51,32 @@ class BookingController extends Controller
         $this->authorize('approve', $booking);
 
         $note = $request->validate(['admin_notes' => ['nullable', 'string', 'max:1000']])['admin_notes'] ?? null;
+        $activatedUserId = null;
 
-        DB::transaction(function () use ($request, $booking, $note) {
+        DB::transaction(function () use ($request, $booking, $note, &$activatedUserId) {
             /** @var Booking $booking */
             $booking = Booking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
 
             // Hanya pending yang bisa disetujui; cegah persetujuan ganda.
             abort_unless($booking->status === Booking::STATUS_PENDING, 422, 'Pengajuan tidak dalam status pending.');
 
+            /** @var User $user */
+            $user = User::query()->whereKey($booking->user_id)->lockForUpdate()->firstOrFail();
+            if (! $user->isIdCardVerified()) {
+                $message = 'Verifikasi KTP calon penghuni terlebih dahulu sebelum menyetujui pemesanan.';
+
+                $request->session()->flash('booking_approval_blocked', [
+                    'user_name' => $user->name,
+                    'message' => $message,
+                    'verification_url' => route('admin.penghuni.verify', $user),
+                ]);
+
+                throw ValidationException::withMessages([
+                    'user' => $message,
+                ]);
+            }
+
+            $wasProspective = $user->isProspective();
             /** @var Room $room */
             $room = Room::query()->whereKey($booking->room_id)->lockForUpdate()->firstOrFail();
 
@@ -81,7 +107,14 @@ class BookingController extends Controller
 
             // Kamar ditandai terbooking; E.3: buat/aktifkan penghuni + user→tenant + kamar→occupied + konsisten.
             $room->update(['status' => Room::STATUS_BOOKED]);
-            $this->residents->activateFromBooking($booking->fresh());
+            $resident = $this->residents->activateFromBooking($booking->fresh());
+            if ($wasProspective) {
+                $activatedUserId = $user->id;
+            }
+            if ($resident->user?->isTenant()) {
+                // Tagihan pertama diterbitkan sejak tanggal mulai sewa, meski booking disetujui sebelum tanggal tersebut.
+                $this->invoices->generateForResident($resident, $resident->start_date);
+            }
 
             // Keputusan A.2: pengajuan pending lain pada kamar yang bentrok otomatis ditolak.
             // Overlap [start,end); bandingkan bagian tanggal via whereDate (datum disimpan dengan waktu).
@@ -123,10 +156,42 @@ class BookingController extends Controller
             }
         });
 
-        // Notifikasi in-app (G.2): booking disetujui + konflik auto-reject.
-        if ($booking = Booking::find($booking->id)) {
-            $this->notifications->send($booking->user, 'booking_approved', 'Booking disetujui',
-                'Pengajuan kamar '.optional($booking->room)->number.' disetujui.', route('tenant.dashboard'), 'booking_approved:booking:'.$booking->id);
+        // Notifikasi in-app: tenant aktif menerima ajakan membayar tagihan pertama sebelum masuk kamar.
+        if ($approvedBooking = Booking::with(['user', 'room'])->find($booking->id)) {
+            $user = $approvedBooking->user;
+            if ($user && $activatedUserId === $user->id) {
+                $this->notifications->send(
+                    $user,
+                    'tenant_activated',
+                    'Anda resmi menjadi penghuni aktif',
+                    'Booking kamar '.$approvedBooking->room?->number.' disetujui dan kamar telah ditetapkan untuk Anda.',
+                    route('tenant.dashboard'),
+                    'tenant_activated:user:'.$user->id.':booking:'.$approvedBooking->id,
+                );
+            }
+
+            $resident = $user?->isTenant()
+                ? Resident::query()
+                    ->where('user_id', $user->id)
+                    ->where('room_id', $approvedBooking->room_id)
+                    ->whereDate('start_date', $approvedBooking->start_date->format('Y-m-d'))
+                    ->first()
+                : null;
+            $invoice = $resident?->invoices()->whereDate('period_start', $resident->start_date->format('Y-m-d'))->first();
+
+            if ($user && $invoice) {
+                $this->notifications->send(
+                    $user,
+                    'booking_approved',
+                    'Bayar tagihan sebelum masuk kamar',
+                    'Pemesanan kamar '.$approvedBooking->room?->number.' disetujui. Selesaikan tagihan pertama sebesar Rp '.number_format((float) $invoice->total_amount, 0, ',', '.').' sebelum masuk kamar.',
+                    route('tenant.payments.create', $invoice),
+                    'booking_approved:booking:'.$approvedBooking->id,
+                );
+            } elseif ($user) {
+                $this->notifications->send($user, 'booking_approved', 'Booking disetujui',
+                    'Pengajuan kamar '.optional($approvedBooking->room)->number.' disetujui.', route('tenant.dashboard'), 'booking_approved:booking:'.$approvedBooking->id);
+            }
         }
 
         return redirect()->route('admin.bookings.index')->with('status', 'Booking disetujui. Kamar ditandai terisi.');

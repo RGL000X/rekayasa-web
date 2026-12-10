@@ -2,9 +2,14 @@ import './bootstrap';
 import 'bootstrap';
 import { Modal } from 'bootstrap';
 import './theme';
+import './custom-selects';
+import './custom-date-inputs';
 import './notifications';
 import './payments';
 import './admin-lists';
+import './topbar-search';
+import './admin-contact';
+import './report-print';
 
 let pendingConfirmForm = null;
 
@@ -13,6 +18,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (roomAddedModal instanceof HTMLElement) {
         Modal.getOrCreateInstance(roomAddedModal).show();
+    }
+
+    const bookingApprovalBlockedModal = document.getElementById('bookingApprovalBlockedModal');
+
+    if (bookingApprovalBlockedModal instanceof HTMLElement) {
+        Modal.getOrCreateInstance(bookingApprovalBlockedModal).show();
+    }
+
+    const tenantActivationWelcomeModal = document.getElementById('tenantActivationWelcomeModal');
+
+    if (tenantActivationWelcomeModal instanceof HTMLElement) {
+        Modal.getOrCreateInstance(tenantActivationWelcomeModal).show();
     }
 
     const confirmModal = document.getElementById('confirmModal');
@@ -55,6 +72,16 @@ document.addEventListener('submit', (event) => {
     const title = document.getElementById('confirmModalLabel');
     const messageElement = document.getElementById('confirmModalMessage');
     const confirmButton = document.getElementById('confirmModalSubmit');
+    const confirmButtonLabel = document.getElementById('confirmModalSubmitLabel');
+    const iconWrapper = document.querySelector('#confirmModal .kost-modal-icon');
+    const icon = iconWrapper?.querySelector('i');
+    const variants = {
+        'btn-danger': { wrapper: 'kost-modal-icon-danger', icon: 'bi-shield-exclamation' },
+        'btn-warning': { wrapper: 'kost-modal-icon-warning', icon: 'bi-exclamation-triangle' },
+        'btn-success': { wrapper: 'kost-modal-icon-success', icon: 'bi-check2-circle' },
+        'btn-primary': { wrapper: 'kost-modal-icon-primary', icon: 'bi-info-circle' },
+    };
+    const variant = variants[form.dataset.confirmVariant || 'btn-primary'] || variants['btn-primary'];
 
     if (title instanceof HTMLElement) {
         title.textContent = form.dataset.confirmTitle || 'Konfirmasi tindakan';
@@ -65,8 +92,16 @@ document.addEventListener('submit', (event) => {
     }
 
     if (confirmButton instanceof HTMLButtonElement) {
-        confirmButton.textContent = form.dataset.confirmLabel || 'Ya, lanjutkan';
         confirmButton.className = `btn ${form.dataset.confirmVariant || 'btn-primary'}`;
+    }
+
+    if (confirmButtonLabel instanceof HTMLElement) {
+        confirmButtonLabel.textContent = form.dataset.confirmLabel || 'Ya, lanjutkan';
+    }
+
+    if (iconWrapper instanceof HTMLElement && icon instanceof HTMLElement) {
+        iconWrapper.className = `kost-modal-icon ${variant.wrapper}`;
+        icon.className = `bi ${variant.icon}`;
     }
 
     const confirmModal = document.getElementById('confirmModal');

@@ -15,21 +15,21 @@ use Illuminate\Support\Carbon;
 
 class DashboardController extends Controller
 {
-    /** Dashboard admin/pemilik (H.3): KPI + ketersediaan kamar + ringkasan pembayaran + tindakan; data aktual. */
+    /** Dashboard admin/pemilik (H.3): ringkasan kamar, pembayaran, dan antrean tindakan. */
     public function index(): View
     {
         $this->authorize('viewAny', User::class);
 
-        // ---- KPI ----
+        // ---- Jumlah tindak lanjut ----
         $kpi = [
-            'activeResidents' => Resident::where('status', Resident::STATUS_ACTIVE)->count(),       // penghuni aktif
-            'prospective' => User::where('role', User::ROLE_PROSPECTIVE)->count(),                 // calon penghuni
+            'activeResidents' => Resident::where('status', Resident::STATUS_ACTIVE)->count(),
+            'prospective' => User::where('role', User::ROLE_PROSPECTIVE)->count(),
             'pendingBookings' => Booking::where('status', Booking::STATUS_PENDING)->count(),       // pemesanan menunggu
             'pendingPayments' => Payment::where('status', Payment::STATUS_PENDING)->count(),       // pembayaran menunggu
             'openComplaints' => Complaint::whereIn('status', [Complaint::STATUS_SUBMITTED, Complaint::STATUS_PROCESSING])->count(), // keluhan terbuka
         ];
 
-        // ---- Panel ketersediaan kamar ----
+        // ---- Ketersediaan kamar ----
         $roomStatus = Room::query()
             ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
@@ -42,18 +42,17 @@ class DashboardController extends Controller
         ];
         $roomCounts['total'] = array_sum($roomCounts);
 
-        // ---- Ringkasan pembayaran periode (bulan berjalan; data aktual) ----
+        // ---- Ringkasan pembayaran periode berjalan ----
         $start = Carbon::today()->startOfMonth();
         $end = $start->copy()->addMonthNoOverflow();
         $acceptedThisPeriod = (float) Payment::where('status', Payment::STATUS_ACCEPTED)
-            ->whereBetween('paid_at', [$start, $end])->sum('amount');
-        // Fallback: hitung berdasarkan verified_at bila paid_at kosong
+            ->where('paid_at', '>=', $start)->where('paid_at', '<', $end)->sum('amount');
         $acceptedThisPeriod += (float) Payment::where('status', Payment::STATUS_ACCEPTED)->whereNull('paid_at')
-            ->whereBetween('verified_at', [$start, $end])->sum('amount');
+            ->where('verified_at', '>=', $start)->where('verified_at', '<', $end)->sum('amount');
 
         $paymentSummary = [
             'acceptedPeriod' => $acceptedThisPeriod,
-            'pendingCount' => Payment::where('status', Payment::STATUS_PENDING)->count(),
+            'pendingCount' => $kpi['pendingPayments'],
             'pendingAmount' => (float) Payment::where('status', Payment::STATUS_PENDING)->sum('amount'),
             'rejectedCount' => Payment::where('status', Payment::STATUS_REJECTED)->count(),
             'unpaidInvoices' => Invoice::where('status', Invoice::STATUS_UNPAID)->count(),

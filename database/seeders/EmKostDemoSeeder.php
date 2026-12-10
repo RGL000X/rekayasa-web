@@ -31,34 +31,73 @@ class EmKostDemoSeeder extends Seeder
             ],
         );
 
-        $buildings = collect([
-            ['name' => 'Gedung A', 'address' => 'Jalan Contoh No. 1, Kota Contoh'],
-            ['name' => 'Gedung B', 'address' => 'Jalan Contoh No. 2, Kota Contoh'],
-            ['name' => 'Gedung C', 'address' => 'Jalan Contoh No. 3, Kota Contoh'],
-        ])->map(fn (array $data): Building => Building::query()->updateOrCreate(
-            ['name' => $data['name']],
+        $buildingDefinitions = [
             [
-                'address' => $data['address'],
-                'description' => 'Kost Rancang — '.$data['name'].' (data demo).',
+                'name' => 'Gedung Kost Rancang 1',
+                'legacy_name' => 'Gedung A',
+                'address' => 'Jalan Contoh No. 1, Kota Contoh',
+                'photo' => '/images/emkost-gedung-1.jpg',
             ],
-        ));
+            [
+                'name' => 'Gedung Kost Rancang 2',
+                'legacy_name' => 'Gedung B',
+                'address' => 'Jalan Contoh No. 2, Kota Contoh',
+                'photo' => '/images/emkost-gedung-2.jpg',
+            ],
+            [
+                'name' => 'Gedung Kost Rancang 3',
+                'legacy_name' => 'Gedung C',
+                'address' => 'Jalan Contoh No. 3, Kota Contoh',
+                'photo' => '/images/emkost-gedung-3.jpg',
+            ],
+        ];
 
-        /** @var Building $building */
-        $building = $buildings->first();
+        $buildings = collect($buildingDefinitions)->map(function (array $data): Building {
+            $building = Building::query()->where('name', $data['name'])->first()
+                ?? Building::query()->where('name', $data['legacy_name'])->first()
+                ?? new Building;
 
-        $rents = ['A01' => 1200000, 'A02' => 1200000, 'B01' => 1000000, 'B02' => 1000000];
+            $building->fill([
+                'name' => $data['name'],
+                'address' => $data['address'],
+                'description' => 'eM-Kost — '.$data['name'].' (data demo).',
+                'photo' => $data['photo'],
+            ])->save();
 
-        foreach ($rents as $number => $rent) {
-            $room = Room::query()->updateOrCreate(
-                ['building_id' => $building->id, 'number' => $number],
-                [
-                    'floor' => str_starts_with($number, 'A') ? 1 : 2,
+            return $building;
+        });
+
+        $legacyRoomNumbers = ['A01' => '101', 'A02' => '102', 'B01' => '103', 'B02' => '104'];
+
+        foreach ($buildings as $buildingIndex => $building) {
+            for ($roomIndex = 1; $roomIndex <= 15; $roomIndex++) {
+                $number = (($buildingIndex + 1) * 100) + $roomIndex;
+                $number = (string) $number;
+                $legacyNumber = $buildingIndex === 0
+                    ? array_search($number, $legacyRoomNumbers, true)
+                    : false;
+                $room = $building->rooms()->where('number', $number)->first();
+
+                if (! $room && $legacyNumber !== false) {
+                    $room = $building->rooms()->where('number', $legacyNumber)->first();
+                }
+
+                $room ??= new Room(['building_id' => $building->id]);
+                $isNew = ! $room->exists;
+                $room->fill([
+                    'building_id' => $building->id,
+                    'number' => $number,
+                    'floor' => (int) ceil($roomIndex / 5),
                     'size' => '3x4',
-                    'monthly_rent' => $rent,
-                    'status' => Room::STATUS_AVAILABLE,
-                    'description' => "Kamar {$number} — data demo.",
-                ],
-            );
+                    'monthly_rent' => $roomIndex <= 2 ? 1200000 : 1000000 + (($roomIndex % 5) * 50000),
+                    'description' => "Kamar {$number} — eM-Kost.",
+                    'photo' => '/images/emkost-kamar-'.((($roomIndex - 1) % 3) + 1).'.jpg',
+                ]);
+                if ($isNew) {
+                    $room->status = Room::STATUS_AVAILABLE;
+                }
+                $room->save();
+            }
         }
 
         // Penghuni demo + tagihan + keluhan (semua data fiktif).
@@ -74,7 +113,8 @@ class EmKostDemoSeeder extends Seeder
             ],
         );
 
-        $room = $building->rooms()->where('number', 'A01')->first();
+        $building = $buildings->first();
+        $room = $building?->rooms()->where('number', '101')->first();
 
         if ($room) {
             $resident = Resident::query()->updateOrCreate(

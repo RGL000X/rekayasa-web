@@ -12,22 +12,28 @@
     $verifiedUsers = $tenants->concat($prospective)->whereNotNull('id_card_verified_at');
 @endphp
 
-<div class="kost-page-header mb-3">
-    <div>
-        <h1 class="kost-page-title">Kelola Penghuni</h1>
-        <p class="text-muted small mb-0"><a href="{{ route('admin.dashboard') }}">← Dashboard admin</a></p>
+<div class="kost-dashboard-hero admin-management-hero">
+    <div class="kost-dashboard-hero-copy">
+        <span class="kost-dashboard-hero-kicker"><i class="bi bi-people" aria-hidden="true"></i> Manajemen penghuni</span>
+        <h1>Kelola Penghuni</h1>
+        <p>Pantau penghuni aktif dan tindak lanjuti pendaftaran calon penghuni.</p>
+    </div>
+    <div class="kost-dashboard-hero-actions">
+        <a href="{{ route('admin.dashboard') }}" class="btn kost-dashboard-hero-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Dashboard</a>
     </div>
 </div>
 
+<x-page-summary-disclosure label="Ringkasan penghuni" icon="people">
 <div class="row g-3 mb-4 admin-kpis">
-    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card"><div class="kost-kpi-label">Penghuni</div><div class="kost-kpi-value">{{ $tenants->count() }}</div></div></div>
-    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card"><div class="kost-kpi-label">Penghuni aktif</div><div class="kost-kpi-value">{{ $activeTenants->count() }}</div></div></div>
-    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card"><div class="kost-kpi-label">Calon penghuni</div><div class="kost-kpi-value">{{ $prospective->count() }}</div></div></div>
-    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card"><div class="kost-kpi-label">KTP terverifikasi</div><div class="kost-kpi-value">{{ $verifiedUsers->count() }}</div></div></div>
+    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card admin-summary-card"><span class="admin-summary-icon"><i class="bi bi-people" aria-hidden="true"></i></span><div><div class="kost-kpi-label">Penghuni</div><div class="kost-kpi-value">{{ $tenants->count() }}</div></div></div></div>
+    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card admin-summary-card"><span class="admin-summary-icon admin-summary-icon-success"><i class="bi bi-person-check" aria-hidden="true"></i></span><div><div class="kost-kpi-label">Penghuni aktif</div><div class="kost-kpi-value">{{ $activeTenants->count() }}</div></div></div></div>
+    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card admin-summary-card"><span class="admin-summary-icon admin-summary-icon-warning"><i class="bi bi-person-plus" aria-hidden="true"></i></span><div><div class="kost-kpi-label">Calon penghuni</div><div class="kost-kpi-value">{{ $prospective->count() }}</div></div></div></div>
+    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card admin-summary-card"><span class="admin-summary-icon admin-summary-icon-info"><i class="bi bi-shield-check" aria-hidden="true"></i></span><div><div class="kost-kpi-label">KTP terverifikasi</div><div class="kost-kpi-value">{{ $verifiedUsers->count() }}</div></div></div></div>
 </div>
+</x-page-summary-disclosure>
 
 <section class="mb-5 admin-data-section" aria-labelledby="penghuni-terdaftar" data-dynamic-list data-dynamic-list-unit="penghuni">
-    <div class="report-section-header d-flex justify-content-between align-items-center mb-3">
+    <div class="report-section-header admin-management-section-header d-flex justify-content-between align-items-center mb-3">
         <h2 class="h5 mb-0" id="penghuni-terdaftar">Penghuni</h2>
         <x-admin-status :label="$tenants->count().' penghuni'" tone="success" />
     </div>
@@ -53,7 +59,7 @@
                 ['value' => 'start-desc', 'label' => 'Tanggal masuk terakhir', 'key' => 'startDate', 'type' => 'number', 'direction' => 'desc'],
             ]" />
 
-        <div class="admin-data-table-wrap admin-table-card">
+        <div class="admin-data-table-wrap admin-table-card admin-mobile-cards admin-actions-overflow">
             <table class="table admin-data-table residents-table align-middle mb-0">
                 <caption class="visually-hidden">Daftar penghuni</caption>
                 <thead><tr>
@@ -99,41 +105,47 @@
                             data-room="{{ $roomNumber ?? '' }}"
                             data-start-date="{{ $resident?->start_date?->getTimestamp() ?? 0 }}"
                             data-created-at="{{ $user->created_at?->getTimestamp() ?? 0 }}">
-                            <td>
+                            <td data-label="Nama penghuni">
                                 <div class="admin-table-person">
                                     <x-admin-avatar :name="$user->name" />
                                     <div class="min-w-0"><div class="admin-table-name">{{ $user->name }}</div><div class="admin-table-muted admin-table-email">{{ $user->email }}</div></div>
                                 </div>
                             </td>
-                            <td>
+                            <td data-label="Kamar">
                                 @if ($resident?->room)
                                     <div class="admin-table-name">{{ $roomNumber }}</div><div class="admin-table-muted">{{ $buildingName ?? '—' }}</div>
                                 @else
                                     <span class="admin-table-muted">—</span>
                                 @endif
                             </td>
-                            <td>{{ $user->whatsapp ?? '—' }}</td>
-                            <td class="admin-table-date">{{ $startDate ?? '—' }}</td>
-                            <td><x-admin-status :label="$statusLabel" :tone="$isActive ? 'success' : 'neutral'" /></td>
-                            <td class="admin-actions-col">
-                                <x-admin-row-actions label="Aksi {{ $user->name }}">
+                            <td data-label="No. HP">{{ $user->whatsapp ?? '—' }}</td>
+                            <td class="admin-table-date" data-label="Tanggal masuk">{{ $startDate ?? '—' }}</td>
+                            <td data-label="Status"><x-admin-status :label="$statusLabel" :tone="$isActive ? 'success' : 'neutral'" /></td>
+                            <td class="admin-actions-col" data-label="Aksi">
+                                <div class="admin-compact-actions">
                                     @can('viewIdCard', $user)
                                         @if ($resident)
-                                            <a href="{{ route('admin.penghuni.show', $resident) }}" class="btn btn-primary"
+                                            <a href="{{ route('admin.penghuni.show', $resident) }}" class="btn btn-sm btn-outline-primary"
                                                 aria-label="Lihat Detail {{ $user->name }}"><i class="bi bi-eye" aria-hidden="true"></i> Lihat Detail</a>
                                         @else
-                                            <a href="{{ route('admin.penghuni.verify', $user) }}" class="btn btn-primary"
+                                            <a href="{{ route('admin.penghuni.verify', $user) }}" class="btn btn-sm btn-outline-primary"
                                                 aria-label="Lihat Detail {{ $user->name }}"><i class="bi bi-eye" aria-hidden="true"></i> Lihat Detail</a>
                                         @endif
                                     @endcan
-
                                     @if ($activeResident)
                                         @can('update', $activeResident)
-                                            <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#nonaktifkan-{{ $activeResident->id }}" aria-label="Nonaktifkan {{ $user->name }}"><i class="bi bi-pause-circle" aria-hidden="true"></i> Nonaktifkan</button>
-                                            <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#usir-{{ $activeResident->id }}" aria-label="Usir {{ $user->name }} karena masalah"><i class="bi bi-person-x" aria-hidden="true"></i> Usir</button>
+                                            <div class="dropdown">
+                                                <button type="button" class="admin-action-trigger" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Aksi lainnya untuk {{ $user->name }}">
+                                                    <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                                </button>
+                                                <div class="dropdown-menu dropdown-menu-end admin-action-menu">
+                                                    <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#nonaktifkan-{{ $activeResident->id }}"><i class="bi bi-pause-circle me-2" aria-hidden="true"></i>Nonaktifkan</button>
+                                                    <button type="button" class="dropdown-item admin-action-danger" data-bs-toggle="modal" data-bs-target="#usir-{{ $activeResident->id }}"><i class="bi bi-person-x me-2" aria-hidden="true"></i>Usir penghuni</button>
+                                                </div>
+                                            </div>
                                         @endcan
                                     @endif
-                                </x-admin-row-actions>
+                                </div>
                             </td>
                         </tr>
                     @endforeach
@@ -144,7 +156,7 @@
 </section>
 
 <section class="admin-data-section" aria-labelledby="calon-penghuni-terdaftar" data-dynamic-list data-dynamic-list-unit="calon penghuni">
-    <div class="report-section-header d-flex justify-content-between align-items-center mb-3">
+    <div class="report-section-header admin-management-section-header d-flex justify-content-between align-items-center mb-3">
         <h2 class="h5 mb-0" id="calon-penghuni-terdaftar">Calon Penghuni</h2>
         <x-admin-status :label="$prospective->count().' calon'" tone="warning" />
     </div>
@@ -159,7 +171,8 @@
             :total="$prospective->count()"
             unit="calon penghuni"
             :statuses="[
-                ['value' => 'pending', 'label' => 'Menunggu'],
+                ['value' => 'pending', 'label' => 'Perlu proses'],
+                ['value' => 'verified', 'label' => 'KTP terverifikasi'],
                 ['value' => 'rejected', 'label' => 'Ditolak'],
             ]"
             :sorts="[
@@ -170,7 +183,7 @@
                 ['value' => 'created-asc', 'label' => 'Pendaftaran terlama', 'key' => 'createdAt', 'type' => 'number', 'direction' => 'asc'],
             ]" />
 
-        <div class="admin-data-table-wrap admin-table-card">
+        <div class="admin-data-table-wrap admin-table-card admin-mobile-cards admin-actions-overflow">
             <table class="table admin-data-table prospective-table align-middle mb-0">
                 <caption class="visually-hidden">Daftar calon penghuni</caption>
                 <thead><tr>
@@ -191,15 +204,21 @@
                             $rejectedBooking = $user->bookings->firstWhere('status', \App\Models\Booking::STATUS_REJECTED);
                             $booking = $waitingBooking ?? $approvedBooking ?? $rejectedBooking ?? $userBookings->first();
 
-                            $hasWaiting = $user->bookings->whereIn('status', [
-                                \App\Models\Booking::STATUS_PENDING,
-                                \App\Models\Booking::STATUS_APPROVED,
-                            ])->isNotEmpty();
                             $hasRejected = $user->bookings->where('status', \App\Models\Booking::STATUS_REJECTED)->isNotEmpty();
                             $isKtpRejected = $user->id_card_verification_status === \App\Models\User::ID_CARD_VERIFICATION_REJECTED;
-                            $calonStatus = $isKtpRejected || (! $hasWaiting && $hasRejected) ? 'Ditolak' : 'Menunggu';
                             $isKtpVerified = $user->id_card_verified_at !== null;
-                            $prospectiveStatus = $calonStatus === 'Ditolak' ? 'rejected' : 'pending';
+                            $prospectiveStatus = match (true) {
+                                $isKtpRejected => 'rejected',
+                                $waitingBooking !== null => 'pending',
+                                $isKtpVerified => 'verified',
+                                $hasRejected => 'rejected',
+                                default => 'pending',
+                            };
+                            $calonStatus = match ($prospectiveStatus) {
+                                'rejected' => $isKtpRejected ? 'KTP ditolak' : 'Pemesanan ditolak',
+                                'verified' => 'Siap booking',
+                                default => $isKtpVerified ? 'Menunggu persetujuan booking' : 'Menunggu verifikasi KTP',
+                            };
                             $ktpLabel = $isKtpVerified ? 'Sudah diverifikasi' : 'Belum diverifikasi';
                             $prospectiveRoom = $booking?->room?->number;
                             $prospectiveBuilding = $booking?->room?->building?->name;
@@ -223,29 +242,29 @@
                             data-name="{{ $user->name }}"
                             data-room="{{ $prospectiveRoom ?? '' }}"
                             data-created-at="{{ $user->created_at?->getTimestamp() ?? 0 }}">
-                            <td>
+                            <td data-label="Nama calon penghuni">
                                 <div class="admin-table-person">
                                     <x-admin-avatar :name="$user->name" />
                                     <div class="min-w-0"><div class="admin-table-name">{{ $user->name }}</div><div class="admin-table-muted admin-table-email">{{ $user->email }}</div></div>
                                 </div>
                             </td>
-                            <td>
+                            <td data-label="Kamar tujuan">
                                 @if ($booking?->room)
                                     <div class="admin-table-name">{{ $prospectiveRoom }}</div><div class="admin-table-muted">{{ $prospectiveBuilding ?? '—' }}</div>
                                 @else
                                     <span class="admin-table-muted">—</span>
                                 @endif
                             </td>
-                            <td>{{ $user->whatsapp ?? '—' }}</td>
-                            <td class="admin-table-date">{{ $registeredAt ?? '—' }}</td>
-                            <td><x-admin-status :label="$ktpLabel" :tone="$isKtpVerified ? 'success' : 'warning'" /></td>
-                            <td><x-admin-status :label="$calonStatus" :tone="$calonStatus === 'Ditolak' ? 'danger' : 'warning'" /></td>
-                            <td class="admin-actions-col">
+                            <td data-label="No. HP">{{ $user->whatsapp ?? '—' }}</td>
+                            <td class="admin-table-date" data-label="Tanggal pendaftaran">{{ $registeredAt ?? '—' }}</td>
+                            <td data-label="Verifikasi KTP"><x-admin-status :label="$ktpLabel" :tone="$isKtpVerified ? 'success' : 'warning'" /></td>
+                            <td data-label="Status"><x-admin-status :label="$calonStatus" :tone="$prospectiveStatus === 'rejected' ? 'danger' : ($isKtpVerified ? 'success' : 'warning')" /></td>
+                            <td class="admin-actions-col" data-label="Aksi">
                                 @can('viewIdCard', $user)
-                                    <x-admin-row-actions label="Aksi {{ $user->name }}">
-                                        <a href="{{ route('admin.penghuni.verify', $user) }}" class="btn btn-warning"
+                                    <div class="admin-compact-actions">
+                                        <a href="{{ route('admin.penghuni.verify', $user) }}" class="btn btn-sm btn-outline-primary"
                                             aria-label="Verifikasi data dan KTP {{ $user->name }}"><i class="bi bi-person-check" aria-hidden="true"></i> Verifikasi</a>
-                                    </x-admin-row-actions>
+                                    </div>
                                 @endcan
                             </td>
                         </tr>

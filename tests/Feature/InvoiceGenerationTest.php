@@ -141,4 +141,34 @@ class InvoiceGenerationTest extends TestCase
         $this->actingAs($admin)->post(route('admin.invoices.generate'))->assertRedirect(route('admin.invoices.index'));
         $this->actingAs($admin)->get(route('admin.invoices.index'))->assertOk()->assertSee('Kelola Tagihan');
     }
+
+    /** @test */
+    public function admin_invoice_list_uses_compact_summary_cards_with_issue_date_in_details(): void
+    {
+        $resident = $this->resident();
+        $invoice = Invoice::factory()->create([
+            'resident_id' => $resident->id,
+            'period_start' => '2026-12-10',
+            'period_end' => '2027-01-10',
+            'issue_date' => '2026-12-10',
+            'due_date' => '2026-12-15',
+            'total_amount' => 1200000,
+            'rent_amount' => 1200000,
+            'status' => Invoice::STATUS_UNPAID,
+        ]);
+
+        $html = $this->actingAs(User::factory()->admin()->create())
+            ->get(route('admin.invoices.index'))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('admin-invoice-card', $html);
+        $this->assertStringContainsString('admin-invoice-details', $html);
+        $this->assertStringContainsString('Kamar '.$this->room->number, $html);
+        $this->assertStringContainsString('Tagihan #'.$invoice->id, $html);
+        $this->assertStringContainsString('Periode sewa', $html);
+        $this->assertStringContainsString('Jatuh tempo', $html);
+        $this->assertStringContainsString('Diterbitkan', $html);
+        $this->assertStringNotContainsString('<table', $html);
+    }
 }

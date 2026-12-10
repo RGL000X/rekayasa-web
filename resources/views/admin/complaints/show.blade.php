@@ -2,64 +2,178 @@
 
 @section('title', 'Keluhan #'.$complaint->id)
 
+@section('page_title', 'Detail Keluhan')
+
 @section('content')
-<h1 class="h3 mb-1">Keluhan #{{ $complaint->id }}</h1>
-<p class="text-muted small"><a href="{{ route('admin.keluhan.index') }}">← Kembali ke keluhan</a></p>
+@php
+    $statusClass = match ($complaint->status) {
+        \App\Models\Complaint::STATUS_RESOLVED => 'admin-status-success',
+        \App\Models\Complaint::STATUS_PROCESSING => 'admin-status-warning',
+        default => 'admin-status-info',
+    };
+@endphp
 
-<div class="kost-card mb-4"><div class="p-3">
-    <dl class="admin-meta-grid mb-3">
-        <div class="admin-meta-item"><dt>Penghuni</dt><dd>{{ $complaint->user?->name ?? '—' }} ({{ $complaint->user?->email ?? '—' }})</dd></div>
-        <div class="admin-meta-item"><dt>Kamar</dt><dd>{{ $complaint->room?->number ?? '—' }}</dd></div>
-        <div class="admin-meta-item"><dt>Judul</dt><dd>{{ $complaint->title }}</dd></div>
-        <div class="admin-meta-item"><dt>Status</dt><dd><span class="badge text-bg-secondary">{{ \App\Support\StatusLabels::complaint($complaint->status) }}</span></dd></div>
-    </dl>
-    <div class="admin-list-note"><strong>Isi:</strong> {{ $complaint->description }}</div>
-</div></div>
-
-@can('update', $complaint)
-<div class="kost-card mb-4"><div class="p-3">
-    <h2 class="h5 mb-3">Perbarui penanganan</h2>
-    <form method="POST" action="{{ route('admin.keluhan.update', $complaint) }}" novalidate
-        data-confirm="Perbarui status keluhan ini?"
-        data-confirm-title="Perbarui keluhan"
-        data-confirm-label="Perbarui status"
-        data-confirm-variant="btn-primary">
-        @csrf @method('PUT')
-        <div class="row g-3">
-            <div class="col-12 col-md-4">
-                <label for="status" class="form-label">Status</label>
-                <select name="status" id="status" class="form-select @error('status') is-invalid @enderror" required>
-                    @foreach (['submitted'=>'Diajukan','processing'=>'Diproses','resolved'=>'Selesai'] as $value=>$label)
-                        <option value="{{ $value }}" @selected(old('status', $complaint->status)===$value)>{{ $label }}</option>
-                    @endforeach
-                </select>
-                @error('status')<div class="invalid-feedback">{{ $message }}</div>@enderror
-            </div>
-            <div class="col-12 col-md-8">
-                <label for="handling_note" class="form-label">Catatan penanganan</label>
-                <input type="text" name="handling_note" id="handling_note" value="{{ old('handling_note', $complaint->handling_note) }}"
-                    class="form-control @error('handling_note') is-invalid @enderror" maxlength="2000">
-                @error('handling_note')<div class="invalid-feedback">{{ $message }}</div>@enderror
-            </div>
+<div class="complaint-detail-page">
+    <header class="kost-dashboard-hero booking-detail-hero complaint-detail-hero">
+        <div class="kost-dashboard-hero-copy">
+            <p class="kost-dashboard-hero-kicker"><i class="bi bi-chat-square-text-fill" aria-hidden="true"></i> Layanan penghuni</p>
+            <h1>Keluhan #{{ $complaint->id }}</h1>
+            <p>Tinjau informasi keluhan dan perbarui progres penanganannya.</p>
         </div>
-        <button type="submit" class="btn btn-primary mt-3">Simpan</button>
-    </form>
-</div></div>
-@endcan
+        <div class="kost-dashboard-hero-actions">
+            <span class="booking-detail-hero-status {{ $complaint->status === \App\Models\Complaint::STATUS_RESOLVED ? 'is-success' : ($complaint->status === \App\Models\Complaint::STATUS_PROCESSING ? 'is-warning' : 'is-neutral') }}">
+                <i class="bi bi-circle-fill" aria-hidden="true"></i>{{ \App\Support\StatusLabels::complaint($complaint->status) }}
+            </span>
+            <a href="{{ route('admin.keluhan.index') }}" class="btn kost-dashboard-hero-secondary">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i> Kembali ke keluhan
+            </a>
+        </div>
+    </header>
 
-<h2 class="h5">Riwayat penanganan</h2>
-@if ($complaint->events->isEmpty())
-    <p class="text-muted">Belum ada riwayat.</p>
-@else
-    <ul class="list-group">
-        @foreach ($complaint->events as $event)
-            <li class="list-group-item">
-                <span class="small text-muted">{{ $event->created_at->format('d/m/Y H:i') }}</span>
-                <span class="badge text-bg-secondary">{{ $event->status ? \App\Support\StatusLabels::complaint($event->status) : '—' }}</span>
-                @if ($event->user)<span class="small text-muted">oleh {{ $event->user->name }}</span>@endif
-                @if ($event->note)<div class="small">{{ $event->note }}</div>@endif
-            </li>
-        @endforeach
-    </ul>
-@endif
+    <div class="complaint-detail-layout">
+        <div class="complaint-detail-main">
+            <section class="booking-detail-card" aria-labelledby="complaintOverviewTitle">
+                <div class="booking-detail-card-heading">
+                    <span class="booking-detail-section-icon" aria-hidden="true"><i class="bi bi-card-text"></i></span>
+                    <div>
+                        <h2 id="complaintOverviewTitle">Informasi keluhan</h2>
+                        <p>Detail pengajuan dari penghuni.</p>
+                    </div>
+                </div>
+
+                <dl class="booking-detail-grid">
+                    <div class="booking-detail-item booking-detail-item-primary">
+                        <dt><i class="bi bi-person" aria-hidden="true"></i> Penghuni</dt>
+                        <dd>{{ $complaint->user?->name ?? '—' }}</dd>
+                        <span>{{ $complaint->user?->email ?? '—' }}</span>
+                    </div>
+                    <div class="booking-detail-item">
+                        <dt><i class="bi bi-door-open" aria-hidden="true"></i> Kamar</dt>
+                        <dd>{{ $complaint->room?->number ?? '—' }}</dd>
+                    </div>
+                    <div class="booking-detail-item">
+                        <dt><i class="bi bi-calendar3" aria-hidden="true"></i> Tanggal pengajuan</dt>
+                        <dd>{{ $complaint->created_at?->format('d/m/Y H:i') ?? '—' }}</dd>
+                    </div>
+                    <div class="booking-detail-item">
+                        <dt><i class="bi bi-flag" aria-hidden="true"></i> Status</dt>
+                        <dd><span class="admin-status-badge {{ $statusClass }}">{{ \App\Support\StatusLabels::complaint($complaint->status) }}</span></dd>
+                    </div>
+                </dl>
+
+                <div class="complaint-description">
+                    <h3><i class="bi bi-chat-left-text me-1" aria-hidden="true"></i>{{ $complaint->title }}</h3>
+                    <p>{{ $complaint->description }}</p>
+                </div>
+
+                @if ($complaint->photo_path)
+                    <div class="complaint-photo-section">
+                        <div class="complaint-photo-heading">
+                            <div>
+                                <h3><i class="bi bi-image me-1" aria-hidden="true"></i>Foto pendukung</h3>
+                                <p>Foto ini hanya dapat dilihat oleh penghuni terkait dan admin.</p>
+                            </div>
+                            <a href="{{ route('complaints.photo', $complaint) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i><span>Lihat ukuran penuh</span>
+                            </a>
+                        </div>
+                        <a href="{{ route('complaints.photo', $complaint) }}" target="_blank" rel="noopener" class="complaint-photo-preview">
+                            <img src="{{ route('complaints.photo', $complaint) }}" alt="Foto pendukung keluhan {{ $complaint->title }}">
+                        </a>
+                    </div>
+                @endif
+            </section>
+
+            <section class="booking-detail-card complaint-history" aria-labelledby="complaintHistoryTitle">
+                <div class="booking-detail-card-heading">
+                    <span class="booking-detail-section-icon" aria-hidden="true"><i class="bi bi-clock-history"></i></span>
+                    <div>
+                        <h2 id="complaintHistoryTitle">Riwayat penanganan</h2>
+                        <p>Catatan perubahan status keluhan.</p>
+                    </div>
+                </div>
+                @if ($complaint->events->isEmpty())
+                    <div class="booking-history-empty complaint-history-empty">
+                        <span class="booking-history-empty-icon" aria-hidden="true"><i class="bi bi-hourglass"></i></span>
+                        <strong>Belum ada riwayat penanganan</strong>
+                        <span>Riwayat akan muncul setelah admin memperbarui keluhan.</span>
+                    </div>
+                @else
+                    <ul class="booking-timeline complaint-timeline">
+                        @foreach ($complaint->events->sortBy('created_at') as $event)
+                            @php
+                                $eventStatusClass = match ($event->status) {
+                                    \App\Models\Complaint::STATUS_RESOLVED => 'admin-status-success',
+                                    \App\Models\Complaint::STATUS_PROCESSING => 'admin-status-warning',
+                                    \App\Models\Complaint::STATUS_SUBMITTED => 'admin-status-info',
+                                    default => 'admin-status-neutral',
+                                };
+                            @endphp
+                            <li class="booking-timeline-item">
+                                <span class="booking-timeline-marker" aria-hidden="true"><i class="bi bi-check2"></i></span>
+                                <div class="booking-timeline-card">
+                                    <div class="booking-timeline-topline">
+                                        <span class="admin-status-badge {{ $eventStatusClass }}">{{ $event->status ? \App\Support\StatusLabels::complaint($event->status) : '—' }}</span>
+                                        <time class="booking-timeline-time" datetime="{{ $event->created_at->toIso8601String() }}">
+                                            <i class="bi bi-clock" aria-hidden="true"></i>{{ $event->created_at->format('d/m/Y H:i') }}
+                                        </time>
+                                    </div>
+                                    @if ($event->user)
+                                        <div class="booking-timeline-meta mt-2"><i class="bi bi-person" aria-hidden="true"></i>Oleh {{ $event->user->name }}</div>
+                                    @endif
+                                    @if ($event->note)
+                                        <p class="booking-timeline-note">{{ $event->note }}</p>
+                                    @endif
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+        </div>
+
+        @can('update', $complaint)
+            <aside class="complaint-detail-sidebar">
+                <section class="booking-detail-card complaint-update-card" aria-labelledby="complaintUpdateTitle">
+                    <div class="booking-detail-card-heading">
+                        <span class="booking-detail-section-icon" aria-hidden="true"><i class="bi bi-pencil-square"></i></span>
+                        <div>
+                            <h2 id="complaintUpdateTitle">Perbarui penanganan</h2>
+                            <p>Catat progres terbaru keluhan.</p>
+                        </div>
+                    </div>
+                    <div class="complaint-update-body">
+                        <form method="POST" action="{{ route('admin.keluhan.update', $complaint) }}"
+                            data-confirm="Perbarui status keluhan ini?"
+                            data-confirm-title="Perbarui keluhan"
+                            data-confirm-label="Perbarui status"
+                            data-confirm-variant="btn-primary">
+                            @csrf
+                            @method('PUT')
+                            <div class="mb-3">
+                                <label for="status" class="form-label">Status</label>
+                                <select name="status" id="status" class="form-select @error('status') is-invalid @enderror" required>
+                                    @foreach (['submitted' => 'Diajukan', 'processing' => 'Diproses', 'resolved' => 'Selesai'] as $value => $label)
+                                        <option value="{{ $value }}" @selected(old('status', $complaint->status) === $value)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                                @error('status')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="mb-3">
+                                <label for="handling_note" class="form-label">Catatan penanganan</label>
+                                <textarea name="handling_note" id="handling_note" rows="4" maxlength="2000"
+                                    class="form-control @error('handling_note') is-invalid @enderror"
+                                    placeholder="Tulis progres atau hasil penanganan...">{{ old('handling_note', $complaint->handling_note) }}</textarea>
+                                @error('handling_note')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Simpan pembaruan
+                            </button>
+                        </form>
+                    </div>
+                </section>
+            </aside>
+        @endcan
+    </div>
+</div>
 @endsection

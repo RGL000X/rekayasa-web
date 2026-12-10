@@ -4,86 +4,56 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Admin — Kost Rancang')</title>
-    <script>
-        (function () {
-            try {
-                var t = localStorage.getItem('kost-theme');
-                if (t !== 'dark' && t !== 'light') {
-                    t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-                }
-                document.documentElement.setAttribute('data-bs-theme', t);
-            } catch (e) {}
-        })();
-    </script>
+    <title>@yield('title', 'Admin — eM-Kost')</title>
+    @include('layouts.partials.theme-init')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
+    @php($navGroups = [
+        [
+            'label' => 'Menu Utama',
+            'items' => [
+                ['route' => 'admin.dashboard', 'active' => 'admin.dashboard', 'label' => 'Dashboard', 'icon' => 'grid'],
+                ['route' => 'admin.kamar.index', 'active' => 'admin.kamar.*', 'label' => 'Kamar', 'icon' => 'door-open'],
+                ['route' => 'admin.penghuni.index', 'active' => 'admin.penghuni.*', 'label' => 'Penghuni', 'icon' => 'people'],
+                ['route' => 'admin.bookings.index', 'active' => 'admin.bookings.*', 'label' => 'Pemesanan', 'icon' => 'calendar-check'],
+                ['route' => 'admin.pembayaran.index', 'active' => 'admin.pembayaran.*', 'label' => 'Pembayaran', 'icon' => 'wallet2'],
+                ['route' => 'admin.laporan.index', 'active' => 'admin.laporan.*', 'label' => 'Laporan Keuangan', 'icon' => 'file-earmark-bar-graph'],
+            ],
+        ],
+        [
+            'label' => 'Lainnya',
+            'items' => [
+                ['route' => 'admin.invoices.index', 'active' => 'admin.invoices.*', 'label' => 'Tagihan', 'icon' => 'receipt'],
+                ['route' => 'admin.keluhan.index', 'active' => 'admin.keluhan.*', 'label' => 'Keluhan', 'icon' => 'chat-square-text'],
+                ['route' => 'notifications.index', 'active' => 'notifications.*', 'label' => 'Notifikasi', 'icon' => 'bell'],
+            ],
+        ],
+    ])
     <div class="container-fluid admin-shell">
         <div class="row">
-            {{-- Sidebar responsif (offcanvas mobile) --}}
-            <aside class="col-12 col-lg-3 col-xl-2 d-lg-block p-3 p-lg-3">
-                <nav class="kost-sidebar" aria-label="Menu admin">
+            <aside class="col-lg-3 col-xl-2 d-none d-lg-block">
+                <nav class="kost-sidebar" aria-label="Navigasi admin">
                     <a class="kost-brand" href="{{ route('admin.dashboard') }}">
-                        <i class="bi bi-building kost-icon" aria-hidden="true"></i> Kost Rancang
+                        <span class="kost-brand-mark"><i class="bi bi-house-door" aria-hidden="true"></i></span>
+                        <span>eM-Kost</span>
                     </a>
-
-                    {{-- Mobile offcanvas trigger --}}
-                    <button class="btn btn-outline-secondary btn-sm d-lg-none w-100 mb-2" type="button"
-                        data-bs-toggle="offcanvas" data-bs-target="#kostSidebarOffcanvas" aria-controls="kostSidebarOffcanvas" aria-label="Buka menu">
-                        <i class="bi bi-list kost-icon" aria-hidden="true"></i> Menu
-                    </button>
-
-                    @php($items = [
-                        ['route' => 'admin.dashboard', 'label' => 'Dashboard', 'icon' => 'speedometer2'],
-                        ['route' => 'admin.kamar.index', 'label' => 'Kamar', 'icon' => 'door-open'],
-                        ['route' => 'admin.penghuni.index', 'label' => 'Penghuni', 'icon' => 'people'],
-                        ['route' => 'admin.bookings.index', 'label' => 'Pemesanan', 'icon' => 'calendar-check'],
-                        ['route' => 'admin.pembayaran.index', 'label' => 'Pembayaran', 'icon' => 'credit-card'],
-                        ['route' => 'admin.keluhan.index', 'label' => 'Keluhan', 'icon' => 'chat-square-text'],
-                        ['route' => 'admin.laporan.index', 'label' => 'Laporan keuangan', 'icon' => 'graph-up-arrow'],
-                    ])
-
-                    {{-- Desktop sidebar --}}
-                    <ul class="list-unstyled mb-0 d-none d-lg-block">
-                        @foreach ($items as $item)
-                            <li><a href="{{ route($item['route']) }}" class="kost-nav-link {{ request()->routeIs($item['route']) ? 'active' : '' }}">
-                                <i class="bi bi-{{ $item['icon'] }} kost-icon" aria-hidden="true"></i> {{ $item['label'] }}
-                            </a></li>
-                        @endforeach
-                    </ul>
+                    @include('layouts.partials.sidebar-nav', ['navGroups' => $navGroups, 'navId' => 'admin-sidebar'])
                 </nav>
-
-                {{-- Offcanvas mobile --}}
-                <div class="offcanvas offcanvas-start" tabindex="-1" id="kostSidebarOffcanvas" aria-labelledby="kostSidebarOffcanvasLabel">
-                    <div class="offcanvas-header">
-                        <h2 class="offcanvas-title h5" id="kostSidebarOffcanvasLabel">Menu admin</h2>
-                        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
-                    </div>
-                    <div class="offcanvas-body">
-                        <ul class="list-unstyled mb-0">
-                            @foreach ($items as $item)
-                                <li><a href="{{ route($item['route']) }}" class="kost-nav-link {{ request()->routeIs($item['route']) ? 'active' : '' }}">
-                                    <i class="bi bi-{{ $item['icon'] }} kost-icon" aria-hidden="true"></i> {{ $item['label'] }}
-                                </a></li>
-                            @endforeach
-                        </ul>
-                    </div>
-                </div>
             </aside>
 
             <div class="col-12 col-lg-9 col-xl-10 py-3 py-lg-4">
-                {{-- Compact top bar --}}
                 <div class="kost-topbar">
-                    <div class="d-flex align-items-center gap-2">
-                        <nav aria-label="breadcrumb">
-                            <ol class="breadcrumb mb-0 small">
-                                <li class="breadcrumb-item"><a href="{{ route('home') }}">Kost Rancang</a></li>
-                                <li class="breadcrumb-item active" aria-current="page">@yield('page_title', 'Dashboard')</li>
-                            </ol>
-                        </nav>
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                        <button class="btn btn-outline-secondary d-lg-none" type="button"
+                            data-bs-toggle="offcanvas" data-bs-target="#kostSidebarOffcanvas"
+                            aria-controls="kostSidebarOffcanvas" aria-label="Buka menu admin">
+                            <i class="bi bi-list kost-icon" aria-hidden="true"></i>
+                        </button>
+                        <span class="kost-topbar-title" aria-hidden="true">@yield('page_title', 'Dashboard')</span>
                     </div>
-                    <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-2 kost-topbar-actions">
+                        @include('layouts.partials.topbar-search', ['navGroups' => $navGroups])
                         <x-profile-menu />
                         <x-theme-toggle />
                     </div>
@@ -91,20 +61,38 @@
 
                 <main>
                     @if (session('status') && ! session('room_added'))
-                        <div class="alert alert-success" role="alert">{{ session('status') }}</div>
+                        <x-flash-message :message="session('status')" :type="session('status_type', 'success')" />
                     @endif
 
                     @if (session('invalid'))
-                        <div class="alert alert-danger" role="alert">{{ session('invalid') }}</div>
+                        <x-flash-message :message="session('invalid')" type="danger" />
                     @endif
 
                     @yield('content')
                 </main>
             </div>
+
+            <div class="offcanvas offcanvas-start kost-mobile-menu" tabindex="-1" id="kostSidebarOffcanvas" aria-labelledby="kostSidebarOffcanvasLabel">
+                <div class="offcanvas-header">
+                    <h2 class="visually-hidden" id="kostSidebarOffcanvasLabel">Menu admin eM-Kost</h2>
+                    <a class="kost-brand" href="{{ route('admin.dashboard') }}">
+                        <span class="kost-brand-mark"><i class="bi bi-house-door" aria-hidden="true"></i></span>
+                        <span>eM-Kost</span>
+                    </a>
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
+                </div>
+                <div class="offcanvas-body">
+                    <nav class="kost-sidebar kost-mobile-nav" aria-label="Navigasi admin mobile">
+                        @include('layouts.partials.sidebar-nav', ['navGroups' => $navGroups, 'navId' => 'admin-mobile-sidebar'])
+                    </nav>
+                </div>
+            </div>
         </div>
     </div>
 
+    @include('layouts.partials.topbar-search-modal', ['navGroups' => $navGroups])
     @include('admin.rooms._added-modal')
     @include('components.confirm-modal')
+    <x-notification-modal />
 </body>
 </html>

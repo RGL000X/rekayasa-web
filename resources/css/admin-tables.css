@@ -15,6 +15,7 @@
     overflow: hidden;
     box-shadow: var(--kost-shadow);
 }
+
 .admin-data-table-wrap { overflow-x: hidden; overflow-y: visible; }
 .admin-data-table-wrap::-webkit-scrollbar { height: 8px; }
 .admin-data-table-wrap::-webkit-scrollbar-thumb { background: var(--kost-border); border-radius: 999px; }
@@ -104,19 +105,28 @@
     align-items: center;
     justify-content: center;
     max-width: 100%;
-    padding: 0.25rem 0.58rem;
+    padding: 0.3rem 0.62rem;
     border-radius: 999px;
     border: 1px solid transparent;
-    font-size: 0.74rem;
-    font-weight: 650;
-    line-height: 1.15;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
     white-space: nowrap;
+    vertical-align: middle;
 }
 .admin-status-success { color: var(--kost-success); background: var(--kost-success-bg); border-color: color-mix(in srgb, var(--kost-success) 22%, transparent); }
 .admin-status-info { color: var(--kost-info); background: var(--kost-info-bg); border-color: color-mix(in srgb, var(--kost-info) 20%, transparent); }
 .admin-status-warning { color: var(--kost-warning); background: var(--kost-warning-bg); border-color: color-mix(in srgb, var(--kost-warning) 24%, transparent); }
 .admin-status-danger { color: var(--kost-danger); background: var(--kost-danger-bg); border-color: color-mix(in srgb, var(--kost-danger) 22%, transparent); }
 .admin-status-neutral { color: var(--kost-muted); background: var(--kost-surface-2); border-color: var(--kost-border); }
+
+.prospective-table .admin-status-badge {
+    min-width: 0;
+    white-space: normal;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
 
 .admin-table-note { margin-top: 0.38rem; color: var(--kost-muted); font-size: 0.78rem; line-height: 1.4; overflow-wrap: anywhere; }
 .admin-table-details { max-width: 28rem; }
@@ -178,6 +188,119 @@
 .admin-inline-form { display: block; width: 100%; margin: 0; }
 .admin-table-actions form { width: 100%; max-width: 100%; margin: 0; }
 
+.admin-compact-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-width: 0;
+}
+.admin-compact-actions > .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 2.2rem;
+    padding: 0.4rem 0.65rem;
+    white-space: nowrap;
+}
+.admin-compact-actions .admin-action-trigger { flex: 0 0 auto; }
+.admin-data-table-wrap.admin-actions-overflow { overflow: visible; }
+
+.admin-complaint-action-wrap .admin-table-actions {
+    display: flex;
+    width: auto;
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 0.4rem;
+}
+.admin-complaint-action-wrap .admin-table-actions .btn { width: auto; min-width: 4.8rem; }
+
+.admin-empty-state {
+    display: flex;
+    min-height: 15rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    text-align: center;
+}
+.admin-empty-state-icon {
+    display: inline-flex;
+    width: 3.25rem;
+    height: 3.25rem;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.85rem;
+    border-radius: 1rem;
+    background: var(--kost-navy-soft);
+    color: var(--kost-navy);
+    font-size: 1.45rem;
+}
+.admin-empty-state h2 { margin: 0; color: var(--kost-text); font-size: 1.1rem; font-weight: 700; }
+.admin-empty-state p { margin: 0.4rem 0 0; color: var(--kost-muted); }
+
+.admin-invoice-list { display: grid; gap: 0.75rem; }
+.admin-invoice-card {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1.35fr) minmax(10rem, 1fr) minmax(8rem, 0.8fr) minmax(10rem, 1fr) auto auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.1rem;
+}
+.admin-invoice-main { display: flex; min-width: 0; align-items: center; gap: 0.75rem; }
+.admin-invoice-main h2 { margin: 0; color: var(--kost-text); font-size: 0.95rem; font-weight: 700; overflow-wrap: anywhere; }
+.admin-invoice-main p { margin: 0.25rem 0 0; color: var(--kost-muted); font-size: 0.8rem; }
+.admin-invoice-period,
+.admin-invoice-due,
+.admin-invoice-total { display: grid; min-width: 0; gap: 0.22rem; }
+.admin-invoice-period span,
+.admin-invoice-due span,
+.admin-invoice-total span,
+.admin-invoice-status-label,
+.admin-invoice-details > div span { color: var(--kost-muted); font-size: 0.72rem; font-weight: 600; }
+.admin-invoice-period strong,
+.admin-invoice-due strong,
+.admin-invoice-total strong,
+.admin-invoice-details > div strong { color: var(--kost-text); font-size: 0.82rem; font-weight: 650; overflow-wrap: anywhere; }
+.admin-invoice-total strong { font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.admin-invoice-status { display: grid; justify-items: start; gap: 0.3rem; }
+.admin-invoice-details { position: relative; }
+.admin-invoice-details summary {
+    display: inline-flex;
+    width: 2.2rem;
+    height: 2.2rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--kost-border);
+    border-radius: 0.65rem;
+    color: var(--kost-muted);
+    cursor: pointer;
+    list-style: none;
+}
+.admin-invoice-details summary::-webkit-details-marker { display: none; }
+.admin-invoice-details summary:hover { background: var(--kost-navy-soft); color: var(--kost-navy); }
+.admin-invoice-details > div {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 0.4rem);
+    right: 0;
+    display: grid;
+    min-width: 11rem;
+    gap: 0.2rem;
+    padding: 0.75rem;
+    border: 1px solid var(--kost-border);
+    border-radius: 0.7rem;
+    background: var(--kost-surface);
+    box-shadow: var(--kost-shadow);
+}
+
+@media (min-width: 576px) and (max-width: 1199.98px) {
+    .admin-invoice-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr); }
+    .admin-invoice-main { grid-column: 1 / -1; padding-bottom: 0.75rem; border-bottom: 1px solid var(--kost-border); }
+    .admin-invoice-details { justify-self: end; }
+}
+
 /* Dynamic toolbar — konsisten untuk semua tabel admin. */
 .admin-list-toolbar { background: var(--kost-surface); border-radius: 12px; }
 .admin-list-toolbar .form-control,
@@ -207,31 +330,122 @@
     .admin-avatar { width: 2.1rem; height: 2.1rem; }
     .admin-table-name { font-size: 0.86rem; }
     .admin-action-menu { min-width: min(14rem, calc(100vw - 2rem)); }
+    .admin-invoice-card { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; padding: 0.9rem; }
+    .admin-invoice-main { grid-column: 1 / -1; padding-bottom: 0.75rem; border-bottom: 1px solid var(--kost-border); }
+    .admin-invoice-status { align-content: start; }
+    .admin-invoice-details { grid-column: 2; justify-self: end; }
+    .admin-invoice-details > div { right: 0; }
 }
 
-/* Shell header + sidebar stay available while page content scrolls (Admin + Penghuni + Dashboard). */
-@media (min-width: 992px) {
-    .admin-shell > .row > aside,
-    .tenant-shell > .row > aside {
-        position: sticky;
-        top: 1rem;
-        align-self: flex-start;
-        max-height: calc(100vh - 2rem);
-        z-index: 20;
+/* People lists become labelled cards on phones instead of squeezing six or seven columns. */
+@media (max-width: 767.98px) {
+    .admin-data-table-wrap.admin-mobile-cards {
+        overflow: visible;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
     }
-    .admin-shell > .row > aside .kost-sidebar,
-    .tenant-shell > .row > aside .kost-sidebar {
-        max-height: calc(100vh - 2rem);
-        min-height: auto;
-        overflow-y: auto;
-        overscroll-behavior: contain;
+
+    .admin-mobile-cards .admin-data-table {
+        display: block;
+        table-layout: auto;
     }
-    .admin-shell .kost-topbar,
-    .tenant-shell .kost-topbar {
-        position: sticky;
-        top: 1rem;
-        z-index: 30;
+
+    .admin-mobile-cards .admin-data-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        clip-path: inset(50%);
+    }
+
+    .admin-mobile-cards .admin-data-table tbody {
+        display: grid;
+        gap: 0.75rem;
+    }
+
+    .admin-mobile-cards .admin-data-table tbody tr,
+    .admin-mobile-cards .admin-data-table tbody tr:nth-child(even) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: stretch;
+        padding: 0.55rem;
+        border: 1px solid var(--kost-border);
+        border-radius: 0.85rem;
         background: var(--kost-surface);
+        box-shadow: var(--kost-shadow);
+    }
+
+    .admin-mobile-cards .admin-data-table tbody tr[hidden] { display: none; }
+
+    .admin-mobile-cards .admin-data-table tbody td {
+        display: flex;
+        min-width: 0;
+        width: auto !important;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 0.25rem;
+        padding: 0.55rem;
+        border: 0;
+        background: transparent !important;
+        text-align: left;
+        overflow-wrap: break-word;
+        word-break: normal;
+    }
+
+    .admin-mobile-cards .admin-data-table tbody td::before {
+        content: attr(data-label);
+        color: var(--kost-muted);
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.035em;
+        line-height: 1.25;
+        text-transform: uppercase;
+    }
+
+    .admin-mobile-cards .admin-data-table tbody td:first-child,
+    .admin-mobile-cards .admin-data-table tbody td.admin-actions-col {
+        grid-column: 1 / -1;
+    }
+
+    .admin-mobile-cards .admin-data-table tbody td:first-child {
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--kost-border);
+    }
+
+    .admin-mobile-cards .admin-data-table .admin-table-person {
+        width: 100%;
+        justify-content: flex-start;
+        gap: 0.7rem;
+        text-align: left;
+    }
+
+    .admin-mobile-cards .admin-table-name {
+        overflow-wrap: break-word;
+        word-break: normal;
+    }
+
+    .admin-mobile-cards .admin-table-email {
+        overflow-wrap: anywhere;
+    }
+
+    .admin-mobile-cards .admin-status-badge {
+        white-space: normal;
+        text-align: left;
+    }
+
+    .admin-mobile-cards .admin-table-actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    .admin-mobile-cards .admin-table-actions .btn {
+        min-height: 2.75rem;
+        padding: 0.55rem 0.45rem;
+        font-size: 0.8rem;
     }
 }
 
@@ -269,8 +483,58 @@
 .bookings-table :is(th, td):nth-child(2) { width: 15%; }
 .bookings-table :is(th, td):nth-child(3) { width: 17%; }
 .bookings-table :is(th, td):nth-child(4) { width: 14%; }
-.bookings-table :is(th, td):nth-child(5) { width: 15%; }
-.bookings-table :is(th, td):nth-child(6) { width: 17%; }
+.bookings-table :is(th, td):nth-child(5) { width: 18%; }
+.bookings-table :is(th, td):nth-child(6) { width: 14%; }
+.bookings-table .admin-table-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.38rem;
+    width: auto;
+}
+.bookings-table .admin-table-actions .admin-inline-form {
+    flex: 0 0 auto;
+    width: auto;
+}
+.bookings-table .admin-table-actions .btn:not(.booking-history-action) {
+    width: auto;
+    min-width: 5rem;
+    min-height: 2.25rem;
+    padding: 0.38rem 0.55rem;
+    border-radius: 0.65rem;
+    font-size: 0.76rem;
+    white-space: nowrap;
+}
+.bookings-table .admin-row-actions .booking-history-action {
+    display: inline-flex;
+    width: auto;
+    min-width: 0;
+    min-height: 2.4rem;
+    align-items: center;
+    justify-self: center;
+    gap: 0.4rem;
+    padding: 0.42rem 0.72rem;
+    border: 1px solid var(--kost-border);
+    border-radius: 0.7rem;
+    background: var(--kost-surface);
+    color: var(--kost-navy);
+    box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+    font-size: 0.78rem;
+    font-weight: 650;
+    line-height: 1.2;
+    white-space: nowrap;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+.bookings-table .admin-row-actions .booking-history-action:hover {
+    transform: translateY(-1px);
+    border-color: var(--kost-navy);
+    background: var(--kost-navy-soft);
+    color: var(--kost-navy);
+    box-shadow: 0 3px 8px rgb(20 66 114 / 9%);
+}
+.bookings-table .admin-row-actions .booking-history-action:focus-visible { outline: 3px solid rgb(20 66 114 / 24%); outline-offset: 2px; }
+.bookings-table .admin-row-actions .booking-history-action i { margin-right: 0; }
 
 .rooms-table :is(th, td):nth-child(1) { width: 22%; }
 .rooms-table :is(th, td):nth-child(2) { width: 18%; }
@@ -295,4 +559,8 @@
     .prospective-table,
     .complaints-table { width: 100%; min-width: 0 !important; table-layout: fixed; }
     .admin-data-table-wrap { overflow-x: hidden; }
+}
+
+@media (max-width: 767.98px) {
+    .admin-mobile-cards .bookings-table .admin-row-actions .booking-history-action { min-height: 2.75rem; padding: 0.55rem 0.72rem; }
 }

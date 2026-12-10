@@ -29,6 +29,7 @@ class Complaint extends Model
         'room_id',
         'title',
         'description',
+        'photo_path',
         'status',
         'handling_note',
         'handled_by',

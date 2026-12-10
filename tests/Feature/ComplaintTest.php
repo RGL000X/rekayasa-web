@@ -9,6 +9,8 @@ use App\Models\Resident;
 use App\Models\Room;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ComplaintTest extends TestCase
@@ -67,6 +69,78 @@ class ComplaintTest extends TestCase
     }
 
     /** @test */
+    public function tenant_can_attach_private_photo_and_only_owner_or_admin_can_view_it(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        $response = $this->actingAs($this->tenant)->post(route('tenant.keluhan.store'), [
+            'title' => 'Pipa bocor',
+            'description' => 'Ada kebocoran di bawah wastafel.',
+            'photo' => UploadedFile::fake()->createWithContent('bukti.png', $png),
+        ]);
+
+        $response->assertRedirect(route('tenant.keluhan.index'));
+        $complaint = Complaint::firstOrFail();
+        $this->assertStringStartsWith('complaint-photos/', $complaint->photo_path);
+        Storage::disk('local')->assertExists($complaint->photo_path);
+        Storage::disk('public')->assertMissing($complaint->photo_path);
+
+        $this->get(route('complaints.photo', $complaint))->assertOk();
+        $this->actingAs($this->admin)->get(route('complaints.photo', $complaint))->assertOk();
+        $otherTenant = User::factory()->tenant()->create();
+        $this->actingAs($otherTenant)->get(route('complaints.photo', $complaint))->assertForbidden();
+    }
+
+    /** @test */
+    public function complaint_form_allows_only_supported_photo_types_up_to_five_megabytes(): void
+    {
+        $this->actingAs($this->tenant);
+        $base = ['title' => 'Kendala kamar', 'description' => 'Mohon diperiksa.'];
+
+        $this->post(route('tenant.keluhan.store'), $base + [
+            'photo' => UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf'),
+        ])->assertSessionHasErrors('photo');
+
+        $this->post(route('tenant.keluhan.store'), $base + [
+            'photo' => UploadedFile::fake()->create('terlalu-besar.jpg', 5121, 'image/jpeg'),
+        ])->assertSessionHasErrors('photo');
+    }
+
+    /** @test */
+    public function complaint_forms_and_detail_pages_show_photo_support(): void
+    {
+        Storage::fake('local');
+        $complaint = Complaint::factory()->create([
+            'room_id' => $this->room->id,
+            'user_id' => $this->tenant->id,
+            'photo_path' => 'complaint-photos/complaint.png',
+        ]);
+        Storage::disk('local')->put($complaint->photo_path, 'photo');
+
+        $this->actingAs($this->tenant)->get(route('tenant.dashboard'))
+            ->assertOk()
+            ->assertSee('Ajukan keluhan + foto');
+        $this->get(route('tenant.keluhan.create'))
+            ->assertOk()
+            ->assertSee('enctype="multipart/form-data"', false)
+            ->assertSee('name="photo"', false)
+            ->assertSee('maksimal 5 MB');
+        $this->get(route('tenant.keluhan.show', $complaint))
+            ->assertOk()
+            ->assertSee('Foto pendukung')
+            ->assertSee(route('complaints.photo', $complaint), false);
+        $this->actingAs($this->admin)->get(route('admin.keluhan.show', $complaint))
+            ->assertOk()
+            ->assertSee('complaint-detail-page', false)
+            ->assertSee('Informasi keluhan')
+            ->assertSee('Perbarui penanganan')
+            ->assertSee('Foto pendukung')
+            ->assertSee('Riwayat penanganan');
+    }
+
+    /** @test */
     public function cannot_submit_for_room_not_owned(): void
     {
         // kamar dari penghuni lain tidak bisa dipakai; kamar otomatis milik sendiri
@@ -83,12 +157,33 @@ class ComplaintTest extends TestCase
     }
 
     /** @test */
+    public function tenant_complaint_list_has_a_helpful_empty_state_and_status_summary(): void
+    {
+        $this->actingAs($this->tenant)->get(route('tenant.keluhan.index'))->assertOk()
+            ->assertSee('complaint-list-page', false)
+            ->assertSee('complaint-kpis', false)
+            ->assertSee('complaint-list-empty', false)
+            ->assertSee('Belum ada keluhan')
+            ->assertSee('Total keluhan')
+            ->assertSee('Diajukan')
+            ->assertSee('Diproses')
+            ->assertSee('Selesai')
+            ->assertSee('Ajukan keluhan');
+    }
+
+    /** @test */
     public function tenant_sees_only_own_complaints_and_cannot_view_others(): void
     {
         $own = Complaint::factory()->create(['room_id' => $this->room->id, 'user_id' => $this->tenant->id]);
         $other = Complaint::factory()->create(['room_id' => $this->room->id, 'user_id' => User::factory()->tenant()->create()->id]);
 
-        $this->actingAs($this->tenant)->get(route('tenant.keluhan.index'))->assertOk()->assertSee($own->title)->assertDontSee($other->title);
+        $this->actingAs($this->tenant)->get(route('tenant.keluhan.index'))->assertOk()
+            ->assertSee('complaint-list-page', false)
+            ->assertSee('<details class="page-summary-disclosure">', false)
+            ->assertSee('complaint-list-card', false)
+            ->assertSee('Daftar keluhan')
+            ->assertSee($own->title)
+            ->assertDontSee($other->title);
         $this->actingAs($this->tenant)->get(route('tenant.keluhan.show', $other))->assertForbidden();
         // admin bisa lihat
         $this->actingAs($this->admin)->get(route('tenant.keluhan.show', $other))->assertForbidden(); // tenant-only route

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Resident;
+use App\Services\NotificationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,8 @@ use Illuminate\View\View;
 
 class PaymentController extends Controller
 {
+    public function __construct(protected NotificationService $notifications) {}
+
     /** Form konfirmasi pembayaran penghuni; hanya tagihan sendiri. */
     public function create(Invoice $invoice): View
     {
@@ -56,7 +59,7 @@ class PaymentController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($request, $invoice, $validated, $proofPath) {
+            $payment = DB::transaction(function () use ($request, $invoice, $validated, $proofPath) {
                 // Lock tagihan; re-cek tidak lunas & tidak ada pembayaran pending (anti konfirmasi ganda).
                 /** @var Invoice $locked */
                 $locked = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
@@ -66,7 +69,7 @@ class PaymentController extends Controller
                     abort(422, 'Sudah ada pembayaran menunggu verifikasi untuk tagihan ini.');
                 }
 
-                Payment::create([
+                return Payment::create([
                     'invoice_id' => $locked->id,
                     'user_id' => $request->user()->id, // pemilik, bukan dari input
                     'amount' => $validated['amount'],
@@ -84,6 +87,15 @@ class PaymentController extends Controller
             }
             throw $e;
         }
+
+        $payment->load('user', 'invoice.resident.room');
+        $this->notifications->sendToAdmins(
+            'payment_pending',
+            'Pembayaran menunggu verifikasi',
+            $payment->user->name.' mengirim pembayaran sebesar Rp '.number_format((float) $payment->amount, 0, ',', '.').'.',
+            route('admin.pembayaran.index'),
+            'payment_pending:payment:'.$payment->id,
+        );
 
         return redirect()->route('tenant.payments')->with('status', 'Konfirmasi pembayaran dikirim. Menunggu verifikasi pemilik.');
     }

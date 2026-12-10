@@ -14,19 +14,25 @@
     ];
 @endphp
 
-<div class="kost-page-header">
-    <div>
-        <h1 class="kost-page-title">Kelola Keluhan</h1>
-        <p class="text-muted small mb-0"><a href="{{ route('admin.dashboard') }}">← Dashboard admin</a> · status Diajukan → Diproses → Selesai.</p>
+<div class="kost-dashboard-hero admin-management-hero">
+    <div class="kost-dashboard-hero-copy">
+        <span class="kost-dashboard-hero-kicker"><i class="bi bi-chat-square-text" aria-hidden="true"></i> Layanan penghuni</span>
+        <h1>Kelola Keluhan</h1>
+        <p>Tinjau keluhan penghuni dan ikuti progres dari diajukan hingga selesai.</p>
+    </div>
+    <div class="kost-dashboard-hero-actions">
+        <a href="{{ route('admin.dashboard') }}" class="btn kost-dashboard-hero-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Dashboard</a>
     </div>
 </div>
 
+<x-page-summary-disclosure label="Ringkasan keluhan" icon="chat-square-text">
 <div class="row g-3 mb-3 admin-kpis">
-    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card"><div class="kost-kpi-label">Total keluhan</div><div class="kost-kpi-value">{{ $complaintStats['total'] }}</div></div></div>
-    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card"><div class="kost-kpi-label">Diajukan</div><div class="kost-kpi-value">{{ $complaintStats['submitted'] }}</div></div></div>
-    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card"><div class="kost-kpi-label">Diproses</div><div class="kost-kpi-value">{{ $complaintStats['processing'] }}</div></div></div>
-    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card"><div class="kost-kpi-label">Selesai</div><div class="kost-kpi-value">{{ $complaintStats['resolved'] }}</div></div></div>
+    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card admin-summary-card"><span class="admin-summary-icon"><i class="bi bi-chat-square-text" aria-hidden="true"></i></span><div><div class="kost-kpi-label">Total keluhan</div><div class="kost-kpi-value">{{ $complaintStats['total'] }}</div></div></div></div>
+    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card admin-summary-card"><span class="admin-summary-icon admin-summary-icon-info"><i class="bi bi-inbox" aria-hidden="true"></i></span><div><div class="kost-kpi-label">Diajukan</div><div class="kost-kpi-value">{{ $complaintStats['submitted'] }}</div></div></div></div>
+    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card admin-summary-card"><span class="admin-summary-icon admin-summary-icon-warning"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span><div><div class="kost-kpi-label">Diproses</div><div class="kost-kpi-value">{{ $complaintStats['processing'] }}</div></div></div></div>
+    <div class="col-12 col-sm-6 col-xl-3"><div class="kost-kpi-card admin-summary-card"><span class="admin-summary-icon admin-summary-icon-success"><i class="bi bi-check2-circle" aria-hidden="true"></i></span><div><div class="kost-kpi-label">Selesai</div><div class="kost-kpi-value">{{ $complaintStats['resolved'] }}</div></div></div></div>
 </div>
+</x-page-summary-disclosure>
 
 @if ($complaints->isEmpty())
     <div class="kost-card p-3"><div class="alert alert-secondary mb-0" role="status">Belum ada keluhan.</div></div>
@@ -53,7 +59,7 @@
                 ['value' => 'handled-desc', 'label' => 'Penanganan terakhir terbaru', 'key' => 'handledAt', 'type' => 'number', 'direction' => 'desc'],
             ]" />
 
-        <div class="admin-data-table-wrap admin-table-card">
+        <div class="admin-data-table-wrap admin-table-card admin-mobile-cards">
             <table class="table admin-data-table complaints-table align-middle mb-0">
                 <caption class="visually-hidden">Daftar keluhan</caption>
                 <thead><tr>
@@ -109,7 +115,7 @@
                             data-room="{{ $roomNumber ?? '' }}"
                             data-created-at="{{ $complaint->created_at?->getTimestamp() ?? 0 }}"
                             data-handled-at="{{ $complaint->handled_at?->getTimestamp() ?? 0 }}">
-                            <td>
+                            <td data-label="Keluhan">
                                 <div class="admin-table-person admin-complaint-title">
                                     <span class="admin-avatar admin-avatar-complaint" aria-hidden="true"><i class="bi bi-chat-square-text"></i></span>
                                     <div class="min-w-0">
@@ -119,30 +125,32 @@
                                     </div>
                                 </div>
                             </td>
-                            <td>
+                            <td data-label="Penghuni">
                                 <div class="admin-table-person admin-person-compact">
                                     <x-admin-avatar :name="$userName ?? ''" />
                                     <div class="min-w-0"><div class="admin-table-name">{{ $userName ?? '—' }}</div><div class="admin-table-muted admin-table-email">{{ $userEmail ?? '—' }}</div></div>
                                 </div>
                             </td>
-                            <td>{{ $roomNumber ? 'Kamar '.$roomNumber : '—' }}</td>
-                            <td class="admin-table-date">{{ $createdAt ?? '—' }}</td>
-                            <td><x-admin-status :label="$complaintStatusLabel" :tone="$statusTone" /></td>
-                            <td>
+                            <td data-label="Kamar">{{ $roomNumber ? 'Kamar '.$roomNumber : '—' }}</td>
+                            <td class="admin-table-date" data-label="Tanggal pengajuan">{{ $createdAt ?? '—' }}</td>
+                            <td data-label="Status"><x-admin-status :label="$complaintStatusLabel" :tone="$statusTone" /></td>
+                            <td data-label="Penanganan terakhir">
                                 <div class="admin-table-name">{{ $handledBy ?? 'Belum ada' }}</div>
                                 <div class="admin-table-muted">{{ $handledAt ?? '—' }}</div>
                                 @if ($latestNote)<div class="admin-table-note">{{ \Illuminate\Support\Str::limit($latestNote, 140) }}</div>@endif
                                 <div class="admin-table-muted">{{ $complaint->events->count() }} riwayat</div>
                             </td>
-                            <td class="admin-actions-col">
+                            <td class="admin-actions-col" data-label="Aksi">
+                                <div class="admin-complaint-action-wrap">
                                 <x-admin-row-actions label="Aksi keluhan #{{ $complaint->id }}">
                                     @can('view', $complaint)
-                                        <a href="{{ route('admin.keluhan.show', $complaint) }}" class="btn btn-secondary"><i class="bi bi-eye" aria-hidden="true"></i> Detail</a>
+                                        <a href="{{ route('admin.keluhan.show', $complaint) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye" aria-hidden="true"></i> Detail</a>
                                     @endcan
                                     @can('update', $complaint)
-                                        <a href="{{ route('admin.keluhan.show', $complaint) }}" class="btn btn-primary"><i class="bi bi-gear" aria-hidden="true"></i> Kelola</a>
+                                        <a href="{{ route('admin.keluhan.show', $complaint) }}" class="btn btn-sm btn-primary"><i class="bi bi-gear" aria-hidden="true"></i> Kelola</a>
                                     @endcan
                                 </x-admin-row-actions>
+                                </div>
                             </td>
                         </tr>
                     @endforeach

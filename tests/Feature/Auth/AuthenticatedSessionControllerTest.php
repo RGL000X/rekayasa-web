@@ -14,7 +14,15 @@ class AuthenticatedSessionControllerTest extends TestCase
     /** @test */
     public function login_screen_is_displayed(): void
     {
-        $this->get('/login')->assertOk()->assertSee('Email')->assertSee('Password');
+        $response = $this->get('/login')->assertOk()
+            ->assertSee('Email')
+            ->assertSee('Password')
+            ->assertSee('login-page-shell', false)
+            ->assertSee('login-welcome-panel', false)
+            ->assertSee('login-submit-button', false)
+            ->assertSee('kost-site-footer', false);
+
+        $this->assertStringContainsString('Lupa password?', $response->getContent());
     }
 
     /** @test */

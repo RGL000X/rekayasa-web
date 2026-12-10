@@ -1,12 +1,18 @@
-// eM-Kost Light/Dark theme toggle. Persist `localStorage`. No-flash handled by inline script in layout.
+// eM-Kost Light/Dark theme toggle. Persist `localStorage`; no-flash handled by the shared theme init partial.
 (function () {
     var STORAGE_KEY = 'kost-theme';
 
-    function getPreferred() {
+    function getSaved() {
         try {
             var saved = window.localStorage.getItem(STORAGE_KEY);
             if (saved === 'dark' || saved === 'light') { return saved; }
         } catch (e) { /* ignore */ }
+        return null;
+    }
+
+    function getPreferred() {
+        var saved = getSaved();
+        if (saved) { return saved; }
         return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
 
@@ -37,5 +43,23 @@
         document.querySelectorAll('[data-kost-theme-toggle]').forEach(function (btn) {
             btn.addEventListener('click', toggle);
         });
+    });
+
+    if (window.matchMedia) {
+        var systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+        var onSystemThemeChange = function (event) {
+            if (!getSaved()) { apply(event.matches ? 'dark' : 'light'); }
+        };
+        if (systemTheme.addEventListener) {
+            systemTheme.addEventListener('change', onSystemThemeChange);
+        } else if (systemTheme.addListener) {
+            systemTheme.addListener(onSystemThemeChange);
+        }
+    }
+
+    window.addEventListener('storage', function (event) {
+        if (event.key === STORAGE_KEY || event.key === null) {
+            apply(getPreferred());
+        }
     });
 })();

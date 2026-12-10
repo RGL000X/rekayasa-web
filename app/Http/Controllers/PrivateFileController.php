@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Payment;
+use App\Models\Complaint;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -29,6 +30,14 @@ class PrivateFileController extends Controller
     public function paymentProof(Payment $payment): StreamedResponse
     {
         return $this->streamPrivate($payment->proof_path, 'Bukti pembayaran');
+    }
+
+    /** Foto keluhan; hanya pemilik keluhan atau admin yang dapat melihatnya. */
+    public function complaintPhoto(Complaint $complaint): StreamedResponse
+    {
+        $this->authorize('view', $complaint);
+
+        return $this->streamPrivate($complaint->photo_path, 'Foto keluhan');
     }
 
     protected function streamPrivate(?string $path, string $name): StreamedResponse

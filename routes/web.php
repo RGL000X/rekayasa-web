@@ -45,6 +45,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/complaints/{complaint}/photo', [PrivateFileController::class, 'complaintPhoto'])->name('complaints.photo');
 
     // Pengajuan booking (E.1); kamar + tanggal divalidasi; cek bentrok; status pending.
     Route::get('/kamar/{room}/booking', [BookingController::class, 'create'])->name('booking.create');

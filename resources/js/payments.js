@@ -135,3 +135,33 @@ if (root instanceof HTMLElement) {
 
     apply();
 }
+
+document.querySelectorAll('[data-payment-method-form]').forEach((form) => {
+    const methodInputs = form.querySelectorAll('input[name="method"]');
+    const transferFields = form.querySelectorAll('[data-payment-method-fields="transfer"]');
+
+    const updateMethodFields = () => {
+        const isTransfer = form.querySelector('input[name="method"]:checked')?.value === 'transfer';
+
+        transferFields.forEach((field) => {
+            if (!(field instanceof HTMLElement)) {
+                return;
+            }
+
+            field.hidden = !isTransfer;
+            field.querySelectorAll('input').forEach((input) => {
+                if (input instanceof HTMLInputElement) {
+                    input.required = isTransfer;
+                }
+            });
+        });
+
+        form.querySelectorAll('.payment-method-card').forEach((card) => {
+            const input = card.querySelector('input[name="method"]');
+            card.classList.toggle('is-selected', input instanceof HTMLInputElement && input.checked);
+        });
+    };
+
+    methodInputs.forEach((input) => input.addEventListener('change', updateMethodFields));
+    updateMethodFields();
+});

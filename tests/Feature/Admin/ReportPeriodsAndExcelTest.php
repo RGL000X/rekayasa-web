@@ -87,10 +87,27 @@ class ReportPeriodsAndExcelTest extends TestCase
             ->assertSee('Per 6 Bulan')
             ->assertSee('Pertahun')
             ->assertSee('Per 6 Bulan 2026-12')
-            ->assertSee('Buat File Excel')
-            ->assertSee('Cetak Sekaligus')
+            ->assertSee('Excel')
+            ->assertSee('Cetak')
             ->assertSee('window.print()', false)
+            ->assertSee('data-kost-month-picker', false)
+            ->assertSee('data-kost-month-picker-trigger', false)
+            ->assertSee('aria-controls="periodPickerCalendar"', false)
+            ->assertDontSee('data-kost-month-picker-apply', false)
+            ->assertSee('value="2026-12"', false)
+            ->assertSee('Des 2026')
+            ->assertSee('visually-hidden', false)
+            ->assertDontSee('Periode (YYYY-MM)')
             ->assertSee(route('admin.laporan.export', ['type' => 'six_months', 'period' => '2026-12']));
+    }
+
+    /** @test */
+    public function weekly_report_uses_iso_week_value_for_the_custom_week_picker(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('admin.laporan.index', ['type' => 'weekly', 'period' => '2026-W50']))
+            ->assertOk()
+            ->assertSee('type="week" name="period" id="period" value="2026-W50"', false);
     }
 
     /** @test */

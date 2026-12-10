@@ -62,6 +62,8 @@ class PaymentController extends Controller
 
         $this->payments->reject($payment, $request->user(), $validated['rejection_reason']);
 
-        return redirect()->route('admin.pembayaran.index')->with('status', 'Pembayaran ditolak.');
+        return redirect()->route('admin.pembayaran.index')
+            ->with('status', 'Pembayaran ditolak.')
+            ->with('status_type', 'warning');
     }
 }

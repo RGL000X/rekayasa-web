@@ -128,10 +128,15 @@ class StatusLabels
     public static function notificationType(?string $type): string
     {
         return match ($type) {
+            'booking_pending' => 'Pemesanan baru',
             'booking_approved' => 'Pemesanan disetujui',
             'booking_rejected' => 'Pemesanan ditolak',
+            'id_card_verified' => 'KTP terverifikasi',
+            'tenant_activated' => 'Akun menjadi penghuni',
+            'payment_pending' => 'Pembayaran menunggu verifikasi',
             'payment_accepted' => 'Pembayaran diterima',
             'payment_rejected' => 'Pembayaran ditolak',
+            'account_verification_pending' => 'Verifikasi akun menunggu',
             'complaint_new' => 'Keluhan baru',
             'complaint_status' => 'Status keluhan',
             'reminder_h3' => 'Pengingat jatuh tempo H-3',

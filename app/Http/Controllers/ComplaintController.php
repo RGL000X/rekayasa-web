@@ -7,7 +7,9 @@ use App\Models\Resident;
 use App\Services\ComplaintService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Throwable;
 
 class ComplaintController extends Controller
 {
@@ -42,10 +44,21 @@ class ComplaintController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:5000'],
+            'photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             // kamar TIDAK diambil dari input; kamar otomatis kamar penghuni (anti pengajuan atas kamar orang lain)
         ]);
 
-        $this->complaints->submit($request->user(), $validated['title'], $validated['description']);
+        $photoPath = $request->file('photo')?->store('complaint-photos', 'local');
+
+        try {
+            $this->complaints->submit($request->user(), $validated['title'], $validated['description'], null, $photoPath);
+        } catch (Throwable $exception) {
+            if ($photoPath) {
+                Storage::disk('local')->delete($photoPath);
+            }
+
+            throw $exception;
+        }
 
         return redirect()->route('tenant.keluhan.index')->with('status', 'Keluhan diajukan.');
     }

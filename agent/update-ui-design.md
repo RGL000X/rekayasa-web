@@ -4,9 +4,7 @@ Act as a senior UI/UX designer and Laravel Blade frontend engineer. Your task is
 
 ## 1. Design Reference
 
-Use this website as the primary visual inspiration for the dashboard layout, spacing, card design, navigation, typography, and overall UI quality:
-
-https://tailwindflex.com/@alif-bima-pradana/kost-management-dashboard-ui-modern/fullscreen-preview
+Use the local `index.html` KosManager prototype as the visual inspiration for dashboard layout, spacing, card design, navigation, typography, and topbar actions. Adapt its components to the live Laravel app; do not copy its demo data or JavaScript CRUD.
 
 Do not copy it literally. Adapt its visual style into the existing eM-Kost application using Bootstrap 5.
 
@@ -14,7 +12,7 @@ Do not copy it literally. Adapt its visual style into the existing eM-Kost appli
 
 Create a modern, premium-looking, clean, and professional property management web application.
 
-- Primary theme: Navy Blue.
+- Primary theme: Navy Blue (`#144272`) with navy-soft surfaces.
 - Support Light Mode and Dark Mode.
 - Use a consistent design system across ALL pages and user roles.
 - Prioritize visual hierarchy, whitespace, alignment, readability, and usability.
@@ -30,7 +28,7 @@ Create reusable CSS design tokens.
 
 Light Mode:
 - Primary Navy: #144272
-- Primary Hover: a slightly darker navy.
+- Primary Hover: #0E3358
 - Background: clean light gray or off-white.
 - Surface: white.
 - Text: dark slate.

@@ -100,7 +100,10 @@ class NotificationTest extends TestCase
     /** @test */
     public function booking_approved_and_rejected_send_in_app_notifications(): void
     {
-        $user = User::factory()->prospective()->create();
+        $user = User::factory()->tenant()->create([
+            'id_card_verified_at' => now(),
+            'id_card_verification_status' => User::ID_CARD_VERIFICATION_ACCEPTED,
+        ]);
         $admin = User::factory()->admin()->create();
         $room = Room::factory()->create(['building_id' => $this->room->building_id, 'status' => 'available']);
         $start = Carbon::parse('2026-12-15');
@@ -147,13 +150,65 @@ class NotificationTest extends TestCase
         $this->actingAs($this->tenant)->post(route('tenant.keluhan.store'), ['title' => 'AC rusak', 'description' => 'Tidak dingin']);
 
         // Should KF-14: keluhan baru ke admin
-        $this->assertDatabaseHas('notifications', ['notifiable_id' => $admin->id]);
+        $adminNotification = DatabaseNotification::where('notifiable_id', $admin->id)->firstOrFail();
+        $this->assertSame('complaint_new', data_get($adminNotification->data, 'type'));
+        $this->assertSame(route('admin.keluhan.show', Complaint::firstOrFail()), data_get($adminNotification->data, 'link'));
 
         $complaint = Complaint::firstOrFail();
 
         $this->actingAs($admin)->put(route('admin.keluhan.update', $complaint), ['status' => 'processing']);
         $types = DatabaseNotification::where('notifiable_id', $this->tenant->id)->get()->map(fn ($n) => data_get($n->data, 'type'));
         $this->assertContains('complaint_status', $types); // status keluhan ke penghuni
+    }
+
+    /** @test */
+    public function new_booking_and_payment_submissions_notify_every_admin(): void
+    {
+        $admins = User::factory()->count(2)->admin()->create();
+        $applicant = User::factory()->prospective()->create();
+        $availableRoom = Room::factory()->create([
+            'building_id' => Building::factory()->create()->id,
+            'number' => 'B02',
+            'status' => Room::STATUS_AVAILABLE,
+        ]);
+        $startDate = Carbon::today()->addDays(3);
+
+        $this->actingAs($applicant)->post(route('booking.store', $availableRoom), [
+            'start_date' => $startDate->format('Y-m-d'),
+        ])->assertRedirect();
+
+        $booking = Booking::where('user_id', $applicant->id)->firstOrFail();
+        foreach ($admins as $admin) {
+            $notification = DatabaseNotification::where('notifiable_id', $admin->id)->firstOrFail();
+            $this->assertSame('booking_pending', data_get($notification->data, 'type'));
+            $this->assertSame(route('admin.bookings.show', $booking), data_get($notification->data, 'link'));
+        }
+
+        $invoice = $this->invoice(Carbon::today()->addDays(10)->format('Y-m-d'));
+        $this->actingAs($this->tenant)->post(route('tenant.payments.store', $invoice), [
+            'method' => Payment::METHOD_CASH,
+            'amount' => 1000000,
+            'paid_at' => Carbon::today()->format('Y-m-d'),
+        ])->assertRedirect(route('tenant.payments'));
+
+        foreach ($admins as $admin) {
+            $notification = $admin->notifications()->get()
+                ->first(fn (DatabaseNotification $item): bool => data_get($item->data, 'type') === 'payment_pending');
+            $this->assertInstanceOf(DatabaseNotification::class, $notification);
+            $this->assertSame(route('admin.pembayaran.index'), data_get($notification->data, 'link'));
+        }
+
+        $this->actingAs($admins->first())->getJson(route('notifications.feed'))
+            ->assertJsonFragment([
+                'type' => 'booking_pending',
+                'type_label' => 'Pemesanan baru',
+                'icon' => 'bi-calendar-plus-fill',
+            ])
+            ->assertJsonFragment([
+                'type' => 'payment_pending',
+                'type_label' => 'Pembayaran menunggu verifikasi',
+                'icon' => 'bi-credit-card-fill',
+            ]);
     }
 
     /** @test */
@@ -173,6 +228,57 @@ class NotificationTest extends TestCase
 
         $this->actingAs($this->tenant)->post(route('notifications.read', $notification->id));
         $this->assertNotNull($notification->fresh()->read_at);
+    }
+
+    /** @test */
+    public function notifications_page_keeps_the_dashboard_layout_for_each_account_role(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $prospective = User::factory()->prospective()->create();
+
+        $this->actingAs($admin)->get(route('notifications.index'))->assertOk()
+            ->assertSee('admin-shell', false)
+            ->assertSee('Navigasi admin')
+            ->assertSee('kost-notification-page-hero', false)
+            ->assertSee('kost-notification-page-empty', false)
+            ->assertDontSee('Navigasi utama');
+
+        $this->actingAs($this->tenant)->get(route('notifications.index'))->assertOk()
+            ->assertSee('tenant-shell', false)
+            ->assertSee('Menu penghuni')
+            ->assertDontSee('Navigasi utama');
+
+        $this->actingAs($prospective)->get(route('notifications.index'))->assertOk()
+            ->assertSee('Dashboard', false)
+            ->assertSee('id="notificationModal"', false);
+    }
+
+    /** @test */
+    public function popup_and_live_feed_are_available_in_each_account_dashboard(): void
+    {
+        $users = [
+            [$this->tenant, route('tenant.dashboard'), 'tenant-shell'],
+            [User::factory()->prospective()->create(), route('prospective.dashboard'), 'kost-navbar'],
+            [User::factory()->admin()->create(), route('admin.dashboard'), 'admin-shell'],
+        ];
+
+        foreach ($users as [$user, $dashboard, $layout]) {
+            app(NotificationService::class)->send($user, 'test', 'Popup '.$user->role, 'Notifikasi untuk '.$user->role);
+
+            $html = $this->actingAs($user)->get($dashboard)->assertOk()->getContent();
+
+            $this->assertStringContainsString($layout, $html);
+            $this->assertSame(1, substr_count($html, 'data-notification-root'), $user->role);
+            $this->assertSame(1, substr_count($html, 'id="notificationModal"'), $user->role);
+            $this->assertSame(1, substr_count($html, 'id="notificationToasts"'), $user->role);
+            $this->assertStringContainsString('data-notification-toggle', $html);
+            $this->assertStringContainsString('data-notification-close', $html);
+
+            $this->actingAs($user)->getJson(route('notifications.feed'))
+                ->assertOk()
+                ->assertJsonPath('unreadCount', 1)
+                ->assertJsonFragment(['title' => 'Popup '.$user->role]);
+        }
     }
 
     /** @test */
@@ -197,11 +303,17 @@ class NotificationTest extends TestCase
         $this->actingAs($this->tenant)->get(route('notifications.index'))
             ->assertOk()
             ->assertSee('data-notification-root', false)
+            ->assertSee('data-notification-storage-key="emkost:notifications:'.$this->tenant->id.'"', false)
             ->assertSee('data-notification-toggle', false)
             ->assertSee('data-notification-list', false)
             ->assertSee('notificationToasts', false)
+            ->assertSee('kost-notification-modal-icon', false)
+            ->assertSee('kost-notification-empty', false)
             ->assertSee('Pembayaran diterima')
             ->assertSee('id="profileDropdown"', false)
+            ->assertSee('kost-profile-menu-header', false)
+            ->assertSee('Akses cepat')
+            ->assertSee('Keluar dari akun')
             ->assertSee('id="notificationModal"', false)
             ->assertSee('data-notification-toggle', false)
             ->assertSee('data-notification-close', false)
@@ -225,13 +337,72 @@ class NotificationTest extends TestCase
     }
 
     /** @test */
-    public function opening_notification_without_link_stays_on_current_page(): void
+    public function opening_notification_without_link_returns_to_the_role_dashboard(): void
     {
-        app(NotificationService::class)->send($this->tenant, 'test', 'X', 'Y');
-        $notification = DatabaseNotification::where('notifiable_id', $this->tenant->id)->firstOrFail();
+        $users = [
+            [$this->tenant, route('tenant.dashboard')],
+            [User::factory()->admin()->create(), route('admin.dashboard')],
+            [User::factory()->prospective()->create(), route('prospective.dashboard')],
+        ];
 
-        $this->actingAs($this->tenant)->from(route('tenant.dashboard'))->post(route('notifications.open', $notification->id))
-            ->assertRedirect(route('tenant.dashboard'));
+        foreach ($users as [$user, $dashboard]) {
+            app(NotificationService::class)->send($user, 'test', 'X', 'Y');
+            $notification = DatabaseNotification::where('notifiable_id', $user->id)->latest()->firstOrFail();
+
+            $this->actingAs($user)->from(route('notifications.index'))
+                ->post(route('notifications.open', $notification->id))
+                ->assertRedirect($dashboard);
+        }
+    }
+
+    /** @test */
+    public function admin_action_notifications_open_their_management_pages_when_links_are_missing_or_stale(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $dashboard = route('admin.dashboard', [], false);
+        $cases = [
+            ['payment_pending', null, route('admin.pembayaran.index', [], false)],
+            ['payment_pending', $dashboard, route('admin.pembayaran.index', [], false)],
+            ['account_verification_pending', null, route('admin.penghuni.index', [], false).'#calon-penghuni-terdaftar'],
+            ['account_verification_pending', $dashboard, route('admin.penghuni.index', [], false).'#calon-penghuni-terdaftar'],
+            ['booking_pending', null, route('admin.bookings.index', [], false)],
+            ['booking_pending', $dashboard, route('admin.bookings.index', [], false)],
+            ['complaint_new', null, route('admin.keluhan.index', [], false)],
+            ['complaint_new', $dashboard, route('admin.keluhan.index', [], false)],
+        ];
+
+        foreach ($cases as $index => [$type, $link, $expectedTarget]) {
+            $message = 'management-target-'.$index;
+            app(NotificationService::class)->send($admin, $type, 'Notifikasi', $message, $link);
+            $notification = $admin->notifications()->get()
+                ->first(fn (DatabaseNotification $item): bool => data_get($item->data, 'message') === $message);
+
+            $this->assertInstanceOf(DatabaseNotification::class, $notification);
+            $this->actingAs($admin)->post(route('notifications.open', $notification->id))
+                ->assertRedirect($expectedTarget);
+        }
+    }
+
+    /** @test */
+    public function admin_action_notifications_keep_valid_deep_links(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $targets = [
+            ['account_verification_pending', route('admin.penghuni.verify', $this->tenant, false)],
+            ['booking_pending', route('admin.bookings.show', 123, false)],
+            ['complaint_new', route('admin.keluhan.show', 123, false)],
+        ];
+
+        foreach ($targets as $index => [$type, $target]) {
+            $message = 'deep-link-'.$index;
+            app(NotificationService::class)->send($admin, $type, 'Notifikasi', $message, $target);
+            $notification = $admin->notifications()->get()
+                ->first(fn (DatabaseNotification $item): bool => data_get($item->data, 'message') === $message);
+
+            $this->assertInstanceOf(DatabaseNotification::class, $notification);
+            $this->actingAs($admin)->post(route('notifications.open', $notification->id))
+                ->assertRedirect($target);
+        }
     }
 
     /** @test */

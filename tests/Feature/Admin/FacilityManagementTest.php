@@ -70,14 +70,16 @@ class FacilityManagementTest extends TestCase
     }
 
     /** @test */
-    public function kost_rancang_demo_has_three_buildings_and_no_facility_data(): void
+    public function em_kost_demo_has_three_buildings_with_fifteen_rooms_each_and_no_facility_data(): void
     {
         $this->seed(EmKostDemoSeeder::class);
 
         $this->assertSame(3, Building::query()->count());
-        $this->assertTrue(Building::query()->where('name', 'Gedung A')->exists());
-        $this->assertTrue(Building::query()->where('name', 'Gedung B')->exists());
-        $this->assertTrue(Building::query()->where('name', 'Gedung C')->exists());
+        $this->assertTrue(Building::query()->where('name', 'Gedung Kost Rancang 1')->exists());
+        $this->assertTrue(Building::query()->where('name', 'Gedung Kost Rancang 2')->exists());
+        $this->assertTrue(Building::query()->where('name', 'Gedung Kost Rancang 3')->exists());
+        $this->assertSame(45, Room::query()->count());
+        $this->assertSame([15, 15, 15], Building::query()->withCount('rooms')->orderBy('name')->pluck('rooms_count')->all());
         $this->assertSame(0, Facility::query()->count());
         $this->assertSame(0, DB::table('facility_room')->count());
     }

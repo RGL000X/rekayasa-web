@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Booking;
 use App\Models\Room;
 use App\Services\BookingService;
+use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -13,7 +14,10 @@ use Illuminate\View\View;
 
 class BookingController extends Controller
 {
-    public function __construct(protected BookingService $bookings) {}
+    public function __construct(
+        protected BookingService $bookings,
+        protected NotificationService $notifications,
+    ) {}
 
     /** Form pengajuan booking (desain §3.5). */
     public function create(Room $room): View
@@ -61,6 +65,15 @@ class BookingController extends Controller
                 'status' => Booking::STATUS_PENDING,
             ]);
         });
+
+        $booking->load(['user', 'room']);
+        $this->notifications->sendToAdmins(
+            'booking_pending',
+            'Pemesanan baru menunggu persetujuan',
+            $booking->user->name.' mengajukan kamar '.$booking->room->number.'.',
+            route('admin.bookings.show', $booking),
+            'booking_pending:booking:'.$booking->id,
+        );
 
         return redirect()->route('booking.show', $booking)
             ->with('status', 'Pengajuan diterima. Menunggu persetujuan pemilik.');

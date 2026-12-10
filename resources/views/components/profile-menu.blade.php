@@ -16,67 +16,69 @@
 
 <div class="kost-profile-menu-wrapper kost-notification-dropdown" data-notification-root
      data-feed-url="{{ route('notifications.feed') }}"
+     data-notification-storage-key="emkost:notifications:{{ $user?->id ?? 'guest' }}"
      data-open-url-template="{{ route('notifications.open', ['notification' => '__NOTIFICATION_ID__']) }}">
+    <button type="button"
+            class="btn kost-topbar-action kost-notification-trigger position-relative"
+            data-bs-toggle="modal" data-bs-target="#notificationModal" data-notification-toggle
+            aria-label="Notifikasi{{ $unreadCount > 0 ? ', '.$unreadCount.' belum dibaca' : '' }}"
+            title="Notifikasi">
+        <i class="bi bi-bell kost-icon" aria-hidden="true"></i>
+        <span class="badge rounded-pill bg-danger kost-notification-count" data-notification-count
+              @if ($unreadCount === 0) hidden @endif>{{ $unreadCount }}</span>
+    </button>
+
     <div class="dropdown kost-profile-dropdown">
         <button type="button"
-                class="btn btn-outline-secondary btn-sm dropdown-toggle d-flex align-items-center gap-2 position-relative kost-profile-trigger"
+                class="btn dropdown-toggle d-flex align-items-center gap-2 kost-profile-trigger"
                 id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false"
-                aria-label="Akun profil{{ $unreadCount > 0 ? ', '.$unreadCount.' notifikasi belum dibaca' : '' }}">
-            <i class="bi bi-person-circle kost-icon" aria-hidden="true"></i>
-            <span class="d-none d-sm-inline">{{ $user?->name }}</span>
-            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" data-notification-count
-                  @if ($unreadCount === 0) hidden @endif>{{ $unreadCount }}</span>
+                aria-label="Akun profil, {{ $user?->name }}">
+            <span class="kost-profile-avatar" aria-hidden="true"><i class="bi bi-person-fill"></i></span>
+            <span class="kost-profile-identity d-none d-sm-block text-start">
+                <span class="d-block fw-semibold">{{ $user?->name }}</span>
+                <span class="d-block small text-muted">{{ $roleLabel }}</span>
+            </span>
         </button>
 
-        <ul class="dropdown-menu dropdown-menu-end shadow p-2 kost-profile-menu" aria-labelledby="profileDropdown">
-            <li class="dropdown-header px-2 py-1">
-                <div class="fw-semibold">{{ $user?->name }}</div>
-                <div class="small text-muted">{{ $user?->email }}<br>peran: {{ $roleLabel }}</div>
-            </li>
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item" href="{{ route('home') }}"><i class="bi bi-house kost-icon" aria-hidden="true"></i> Beranda</a></li>
-            <li><a class="dropdown-item" href="{{ $dashboardUrl }}"><i class="bi bi-speedometer2 kost-icon" aria-hidden="true"></i> Dashboard</a></li>
-            <li><hr class="dropdown-divider"></li>
-            <li>
-                <a class="dropdown-item kost-notification-item" href="#notificationModal" data-bs-toggle="modal" data-notification-toggle
-                   aria-label="Notifikasi{{ $unreadCount > 0 ? ', '.$unreadCount.' belum dibaca' : '' }}">
-                    <i class="bi bi-bell kost-icon" aria-hidden="true"></i> Notifikasi
-                    @if ($unreadCount > 0)<span class="badge text-bg-primary ms-auto">{{ $unreadCount }}</span>@endif
+        <div class="dropdown-menu dropdown-menu-end shadow kost-profile-menu" aria-labelledby="profileDropdown">
+            <div class="kost-profile-menu-header">
+                <span class="kost-profile-menu-avatar" aria-hidden="true"><i class="bi bi-person-fill"></i></span>
+                <span class="min-w-0">
+                    <span class="d-block fw-semibold text-truncate">{{ $user?->name }}</span>
+                    <span class="d-block small text-truncate">{{ $user?->email }}</span>
+                    <span class="kost-profile-role">{{ $roleLabel }}</span>
+                </span>
+            </div>
+            <div class="kost-profile-menu-section-label">Akses cepat</div>
+            <nav class="kost-profile-menu-links" aria-label="Akses cepat akun">
+                <a class="kost-profile-menu-link" href="{{ $dashboardUrl }}">
+                    <span class="kost-profile-menu-link-icon"><i class="bi bi-grid-1x2-fill" aria-hidden="true"></i></span>
+                    <span class="flex-grow-1">Dashboard</span>
+                    <i class="bi bi-arrow-up-right text-muted" aria-hidden="true"></i>
                 </a>
-            </li>
-            <li><hr class="dropdown-divider"></li>
-            <li>
-                <form method="POST" action="{{ route('logout') }}" class="px-1 py-1">
+                <a class="kost-profile-menu-link" href="{{ route('notifications.index') }}">
+                    <span class="kost-profile-menu-link-icon"><i class="bi bi-bell-fill" aria-hidden="true"></i></span>
+                    <span class="flex-grow-1">Notifikasi</span>
+                    @if ($unreadCount > 0)
+                        <span class="badge rounded-pill text-bg-primary">{{ $unreadCount }}</span>
+                    @endif
+                </a>
+                <a class="kost-profile-menu-link" href="{{ route('home') }}">
+                    <span class="kost-profile-menu-link-icon"><i class="bi bi-house-door-fill" aria-hidden="true"></i></span>
+                    <span class="flex-grow-1">Beranda eM-Kost</span>
+                    <i class="bi bi-arrow-up-right text-muted" aria-hidden="true"></i>
+                </a>
+            </nav>
+            <div class="kost-profile-menu-footer">
+                <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right kost-icon" aria-hidden="true"></i> Keluar</button>
-                </form>
-            </li>
-        </ul>
-    </div>
-
-    <div class="modal fade kost-notification-modal" id="notificationModal" tabindex="-1" aria-labelledby="notificationModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable kost-notification-modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header px-3 py-3 border-bottom bg-body-tertiary">
-                    <div>
-                        <strong class="d-block" id="notificationModalLabel">Notifikasi</strong>
-                        <span class="small text-muted" data-notification-status>Belum dibaca: {{ $unreadCount }}</span>
-                    </div>
-                    <button type="button" class="btn btn-sm btn-outline-secondary p-2" data-bs-dismiss="modal" data-notification-close
-                            aria-label="Tutup notifikasi" title="Tutup notifikasi">
-                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    <button type="submit" class="kost-profile-logout">
+                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                        <span>Keluar dari akun</span>
                     </button>
-                </div>
-
-                <div class="modal-body p-0">
-                    <div class="list-group list-group-flush kost-notification-list" data-notification-list>
-                        <div class="p-3 text-muted small">Memuat notifikasi…</div>
-                    </div>
-                </div>
+                </form>
             </div>
         </div>
     </div>
 
-    <div class="toast-container position-fixed bottom-0 end-0 p-3 kost-notification-toasts" id="notificationToasts"
-         aria-live="polite" aria-atomic="true" style="z-index: 1080;"></div>
 </div>

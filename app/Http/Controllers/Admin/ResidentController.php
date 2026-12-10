@@ -7,6 +7,7 @@ use App\Models\Resident;
 use App\Models\Room;
 use App\Models\User;
 use App\Services\BookingService;
+use App\Services\NotificationService;
 use App\Services\ResidentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,11 @@ class ResidentController extends Controller
 {
     public const KTP_INVALID_MESSAGE = 'Tolong cek lagi data yang kamu berikan, statusnya tetap calon penghuni.';
 
-    public function __construct(protected ResidentService $residents, protected BookingService $bookings) {}
+    public function __construct(
+        protected ResidentService $residents,
+        protected BookingService $bookings,
+        protected NotificationService $notifications,
+    ) {}
 
     public function index(): View
     {
@@ -70,7 +75,7 @@ class ResidentController extends Controller
         ]);
     }
 
-    /** KTP valid: verifikasi tercatat + calon penghuni otomatis berubah menjadi penghuni. */
+    /** KTP valid: calon penghuni terverifikasi; peran penghuni menunggu booking dan penetapan kamar. */
     public function ktpValid(User $user): RedirectResponse
     {
         $this->authorize('changeRole', $user);
@@ -95,17 +100,23 @@ class ResidentController extends Controller
             'id_card_verification_status' => User::ID_CARD_VERIFICATION_ACCEPTED,
         ];
 
-        // Peran admin tidak pernah diubah; calon penghuni menjadi penghuni hanya setelah verifikasi.
-        if ($wasProspective) {
-            $attributes['role'] = User::ROLE_TENANT;
-        }
-
         $user->forceFill($attributes)->save();
+
+        if ($wasProspective) {
+            $this->notifications->send(
+                $user,
+                'id_card_verified',
+                'KTP Anda terverifikasi',
+                'Anda dapat mengajukan pemesanan kamar. Status penghuni aktif diberikan setelah booking disetujui dan kamar ditetapkan.',
+                route('prospective.dashboard'),
+                'id_card_verified:user:'.$user->id.':'.$user->id_card_verified_at?->timestamp,
+            );
+        }
 
         return redirect()
             ->route('admin.penghuni.index')
             ->with('status', $wasProspective
-                ? 'KTP valid. Peran pengguna diubah menjadi penghuni.'
+                ? 'KTP valid. Calon penghuni dapat mengajukan pemesanan; status penghuni aktif diberikan setelah booking disetujui.'
                 : 'KTP valid.');
     }
 

@@ -21,8 +21,8 @@ class TenantController extends Controller
 
         $resident = Resident::where('user_id', $user->id)->where('status', Resident::STATUS_ACTIVE)->with('room.building')->first();
 
-        // Pastikan tagihan pertama tersedia di dashboard; periode berikutnya tetap milik scheduler/admin.
-        if ($resident && $resident->start_date->copy()->startOfDay()->lessThanOrEqualTo(Carbon::today())) {
+        // Pastikan tagihan pertama tersedia, termasuk saat tanggal mulai sewa masih di masa depan.
+        if ($resident) {
             $startDate = $resident->start_date->copy()->startOfDay();
             $hasFirstInvoice = Invoice::query()
                 ->where('resident_id', $resident->id)
@@ -37,6 +37,11 @@ class TenantController extends Controller
         $residentIds = Resident::where('user_id', $user->id)->pluck('id');
 
         $invoices = Invoice::whereIn('resident_id', $residentIds)->with(['payments', 'resident.room'])->orderByDesc('due_date')->get();
+
+        $moveInInvoice = $resident
+            ? $invoices->first(fn (Invoice $invoice) => $invoice->period_start->format('Y-m-d') === $resident->start_date->format('Y-m-d'))
+            : null;
+        $moveInInvoiceStatus = $moveInInvoice ? $this->payments->invoiceStatus($moveInInvoice) : null;
 
         $activeInvoice = $invoices->first(fn (Invoice $i) => $i->status !== Invoice::STATUS_PAID);
         $invoiceStatus = $activeInvoice ? $this->payments->invoiceStatus($activeInvoice->fresh()->load('payments')) : null;
@@ -56,6 +61,8 @@ class TenantController extends Controller
             'room' => $resident?->room,
             'activeInvoice' => $activeInvoice,
             'invoiceStatus' => $invoiceStatus,
+            'moveInInvoice' => $moveInInvoice,
+            'moveInInvoiceStatus' => $moveInInvoiceStatus,
             'dueSoon' => $dueSoon,
             'overdue' => $overdue,
             'recentPayments' => $recentPayments,

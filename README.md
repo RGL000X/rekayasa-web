@@ -95,7 +95,16 @@ Dari `php artisan db:seed` (**`EmKostDemoSeeder` + `DatabaseSeeder`; data fiktif
 | `penghuni@kostrancang.test` | `password` | penghuni |
 | `test@example.com` | `password` | calon penghuni |
 
-Data demo: Kost Rancang, 3 gedung, kamar A01/A02/B01/B02, kamar mandi + WiFi, resident, invoice, keluhan. **Tidak ada data pribadi nyata; KTP/bukti bayar tidak di-seed.** Ganti password & hapus akun demo di produksi.
+Data demo: eM-Kost, Gedung Kost Rancang 1–3 dengan 15 kamar per gedung (45 kamar total, nomor 101–115, 201–215, dan 301–315), foto gedung/kamar, kamar mandi + WiFi, resident, invoice, keluhan. **Tidak ada data pribadi nyata; KTP/bukti bayar tidak di-seed.** Ganti password & hapus akun demo di produksi.
+
+### Foto referensi
+
+Foto gedung adalah referensi asrama di Indonesia (bukan foto properti eM-Kost) dan tidak menampilkan orang:
+
+- [Asrama Mahasiswa Lampung di Bandung](https://commons.wikimedia.org/wiki/File:Asrama_Mahasiswa_Lampung_di_Bandung.jpg) — RXerself, CC BY-SA 4.0.
+- [Asrama Mahasiswa SulSel Lontara 2](https://commons.wikimedia.org/wiki/File:Asrama_Mahasiswa_SulSel_Lontara_2.jpg) dan [Lontara 3](https://commons.wikimedia.org/wiki/File:Asrama_Mahasiswa_SulSel_Lontara_3.jpg) — Pijri Paijar, CC BY-SA 4.0.
+
+Foto kamar merupakan foto interior referensi Unsplash tanpa orang. Semua aset gambar lokal berada di `public/images/`.
 
 ## Keamanan & privasi (ringkas; I.1)
 

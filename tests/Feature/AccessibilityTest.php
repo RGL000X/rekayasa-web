@@ -94,6 +94,8 @@ class AccessibilityTest extends TestCase
         $this->assertStringContainsString('id="confirmModal"', $html);
         $this->assertStringContainsString('id="confirmModalMessage"', $html);
         $this->assertStringContainsString('id="confirmModalSubmit"', $html);
+        $this->assertStringContainsString('kost-confirm-modal', $html);
+        $this->assertStringContainsString('kost-modal-icon-warning', $html);
         $this->assertStringNotContainsString('onsubmit="return confirm', $html);
     }
 

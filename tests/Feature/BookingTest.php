@@ -205,8 +205,43 @@ class BookingTest extends TestCase
     {
         $booking = Booking::factory()->create(['room_id' => $this->room->id, 'user_id' => $this->prospective->id]);
 
-        $this->actingAs($this->prospective)->get(route('booking.show', $booking))->assertOk()->assertSee('Menunggu persetujuan');
+        $this->actingAs($this->prospective)->get(route('booking.show', $booking))
+            ->assertOk()
+            ->assertSee('Menunggu persetujuan')
+            ->assertSee('booking-detail-page', false)
+            ->assertSee('booking-detail-hero', false)
+            ->assertSee('booking-detail-card', false)
+            ->assertSee('Informasi pemesanan')
+            ->assertSee('Tanggal mulai')
+            ->assertSee('Tanggal selesai')
+            ->assertSee('booking-confirmation-status-note', false)
+            ->assertSee(route('kamar.show', $this->room), false);
         $this->actingAs(User::factory()->tenant()->create())->get(route('booking.show', $booking))->assertForbidden();
         $this->actingAs(User::factory()->admin()->create())->get(route('booking.show', $booking))->assertOk();
+    }
+
+    /** @test */
+    public function booking_confirmation_styles_are_responsive_and_flash_feedback_is_styled(): void
+    {
+        $css = file_get_contents(resource_path('css/app.css')) ?: '';
+        foreach ([
+            '.booking-detail-page {',
+            '.booking-detail-grid {',
+            '.booking-confirmation-status-note.is-pending',
+            '.booking-confirmation-actions {',
+            '.kost-flash-alert {',
+        ] as $style) {
+            $this->assertStringContainsString($style, $css, $style);
+        }
+
+        $this->actingAs($this->prospective)
+            ->withSession(['status' => 'Pengajuan diterima. Menunggu persetujuan pemilik.'])
+            ->get(route('booking.show', Booking::factory()->create([
+                'room_id' => $this->room->id,
+                'user_id' => $this->prospective->id,
+            ])))
+            ->assertOk()
+            ->assertSee('kost-flash-alert', false)
+            ->assertSee('Pengajuan diterima. Menunggu persetujuan pemilik.');
     }
 }

@@ -55,13 +55,10 @@ class NotificationController extends Controller
         $notification->markAsRead();
 
         $data = is_array($notification->data) ? $notification->data : [];
-        $link = $data['link'] ?? null;
+        $type = isset($data['type']) && is_string($data['type']) ? $data['type'] : null;
+        $target = $this->targetForRecipient($this->safeTarget($data['link'] ?? null));
 
-        if (! is_string($link) || trim($link) === '') {
-            return back();
-        }
-
-        return redirect($this->targetForRecipient($this->safeTarget($link)));
+        return redirect($this->targetForAdminNotification($type, $target));
     }
 
     /** Tandai semua dibaca. */
@@ -103,8 +100,13 @@ class NotificationController extends Controller
     protected function notificationIcon(?string $type): string
     {
         return match ($type) {
+            'booking_pending' => 'bi-calendar-plus-fill',
+            'account_verification_pending' => 'bi-person-vcard-fill',
+            'id_card_verified' => 'bi-shield-check',
+            'tenant_activated' => 'bi-stars',
             'booking_approved', 'payment_accepted', 'report_ready' => 'bi-check-circle-fill',
             'booking_rejected', 'payment_rejected', 'overdue' => 'bi-exclamation-triangle-fill',
+            'payment_pending' => 'bi-credit-card-fill',
             'reminder_h3', 'reminder_h1' => 'bi-clock-history',
             'complaint_new' => 'bi-chat-square-text-fill',
             'complaint_status' => 'bi-tools',
@@ -140,7 +142,7 @@ class NotificationController extends Controller
         }
 
         $parts = parse_url($target);
-        $path = is_array($parts) ? (string) ($parts['path'] ?? '') : '';
+        $path = $this->localPath(is_array($parts) ? (string) ($parts['path'] ?? '') : '');
 
         if ($path === '') {
             return $target;
@@ -171,6 +173,41 @@ class NotificationController extends Controller
         }
 
         return $target;
+    }
+
+    /** Known admin notifications should open their management area, including older rows with stale links. */
+    protected function targetForAdminNotification(?string $type, string $target): string
+    {
+        if (! request()->user()?->isAdmin()) {
+            return $target;
+        }
+
+        $path = $this->localPath((string) (parse_url($target, PHP_URL_PATH) ?: ''));
+
+        return match ($type) {
+            'payment_pending' => route('admin.pembayaran.index', [], false),
+            'account_verification_pending' => preg_match('#^/admin/penghuni/\d+/verify$#', $path) === 1
+                ? $target
+                : route('admin.penghuni.index', [], false).'#calon-penghuni-terdaftar',
+            'booking_pending' => preg_match('#^/admin/bookings(?:/\d+)?$#', $path) === 1
+                ? $target
+                : route('admin.bookings.index', [], false),
+            'complaint_new' => preg_match('#^/admin/keluhan(?:/\d+)?$#', $path) === 1
+                ? $target
+                : route('admin.keluhan.index', [], false),
+            default => $target,
+        };
+    }
+
+    protected function localPath(string $path): string
+    {
+        $basePath = rtrim(request()->getBaseUrl(), '/');
+
+        if ($basePath !== '' && ($path === $basePath || str_starts_with($path, $basePath.'/'))) {
+            return substr($path, strlen($basePath)) ?: '/';
+        }
+
+        return $path;
     }
 
     /** Tujuan aman: hanya path/URL internal; fallback mengikuti peran. */

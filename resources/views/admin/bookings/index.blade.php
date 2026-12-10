@@ -15,30 +15,79 @@
     ];
 @endphp
 
-<div class="kost-page-header">
-    <div>
-        <h1 class="kost-page-title">Kelola Pemesanan</h1>
-        <p class="text-muted small mb-0"><a href="{{ route('admin.dashboard') }}">← Dashboard admin</a></p>
+<div class="kost-dashboard">
+<header class="kost-dashboard-hero">
+    <div class="kost-dashboard-hero-copy">
+        <p class="kost-dashboard-hero-kicker"><i class="bi bi-calendar2-check-fill" aria-hidden="true"></i> Pengelolaan hunian</p>
+        <h1>Kelola Pemesanan</h1>
+        <p>Pantau pengajuan kamar dan tindak lanjuti pemesanan calon penghuni.</p>
     </div>
-</div>
+    <div class="kost-dashboard-hero-actions">
+        <a href="{{ route('admin.dashboard') }}" class="btn kost-dashboard-hero-secondary">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Dashboard admin
+        </a>
+    </div>
+</header>
 
+<x-page-summary-disclosure label="Ringkasan pemesanan" icon="calendar3">
 <div class="row g-3 mb-3 admin-kpis">
     <div class="col-12 col-sm-6 col-xl-3">
-        <div class="kost-kpi-card"><div class="kost-kpi-label">Total pengajuan</div><div class="kost-kpi-value">{{ $bookingStats['total'] }}</div></div>
+        <article class="kost-kpi-card kost-dashboard-card">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <span class="kost-kpi-label">Total pengajuan</span>
+                <span class="kost-dashboard-icon text-primary" aria-hidden="true"><i class="bi bi-inboxes-fill"></i></span>
+            </div>
+            <div class="kost-kpi-value">{{ number_format($bookingStats['total']) }}</div>
+            <div class="small text-muted mt-2">Seluruh status pemesanan</div>
+        </article>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-        <div class="kost-kpi-card"><div class="kost-kpi-label">Menunggu persetujuan</div><div class="kost-kpi-value">{{ $bookingStats['pending'] }}</div></div>
+        <article class="kost-kpi-card kost-dashboard-card">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <span class="kost-kpi-label">Menunggu persetujuan</span>
+                <span class="kost-dashboard-icon text-warning" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
+            </div>
+            <div class="kost-kpi-value">{{ number_format($bookingStats['pending']) }}</div>
+            <div class="small text-muted mt-2">Perlu ditinjau</div>
+        </article>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-        <div class="kost-kpi-card"><div class="kost-kpi-label">Disetujui</div><div class="kost-kpi-value">{{ $bookingStats['approved'] }}</div></div>
+        <article class="kost-kpi-card kost-dashboard-card">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <span class="kost-kpi-label">Disetujui</span>
+                <span class="kost-dashboard-icon text-success" aria-hidden="true"><i class="bi bi-check-circle-fill"></i></span>
+            </div>
+            <div class="kost-kpi-value">{{ number_format($bookingStats['approved']) }}</div>
+            <div class="small text-muted mt-2">Pemesanan diterima</div>
+        </article>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-        <div class="kost-kpi-card"><div class="kost-kpi-label">Ditolak / dibatalkan</div><div class="kost-kpi-value">{{ $bookingStats['rejected'] + $bookingStats['cancelled'] }}</div><div class="small text-muted">{{ $bookingStats['rejected'] }} ditolak · {{ $bookingStats['cancelled'] }} dibatalkan</div></div>
+        <article class="kost-kpi-card kost-dashboard-card">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <span class="kost-kpi-label">Ditolak / dibatalkan</span>
+                <span class="kost-dashboard-icon text-danger" aria-hidden="true"><i class="bi bi-x-circle-fill"></i></span>
+            </div>
+            <div class="kost-kpi-value">{{ number_format($bookingStats['rejected'] + $bookingStats['cancelled']) }}</div>
+            <div class="small text-muted mt-2">{{ $bookingStats['rejected'] }} ditolak · {{ $bookingStats['cancelled'] }} dibatalkan</div>
+        </article>
     </div>
 </div>
+</x-page-summary-disclosure>
 
 @if ($bookings->isEmpty())
-    <div class="kost-card p-3"><div class="alert alert-secondary mb-0" role="status">Belum ada pengajuan booking.</div></div>
+    <section class="kost-dashboard-panel" aria-label="Daftar pemesanan">
+        <div class="kost-dashboard-section-heading">
+            <div>
+                <h2>Daftar pemesanan</h2>
+                <p>Pengajuan kamar terbaru akan muncul di bagian ini.</p>
+            </div>
+        </div>
+        <div class="kost-dashboard-empty" role="status">
+            <span class="kost-dashboard-empty-icon" aria-hidden="true"><i class="bi bi-calendar2-x"></i></span>
+            <strong>Belum ada pengajuan pemesanan</strong>
+            <span class="text-muted small">Saat calon penghuni mengajukan kamar, Anda dapat meninjau dan memprosesnya di sini.</span>
+        </div>
+    </section>
 @else
     <div data-dynamic-list data-dynamic-list-unit="pemesanan">
         <x-dynamic-list-toolbar
@@ -162,7 +211,7 @@
                                         @endcan
                                     @endif
                                     @can('view', $booking)
-                                        <a href="{{ route('admin.bookings.show', $booking) }}" class="btn btn-secondary"><i class="bi bi-clock-history" aria-hidden="true"></i> Riwayat</a>
+                                        <a href="{{ route('admin.bookings.show', $booking) }}" class="btn btn-sm booking-history-action"><i class="bi bi-clock-history" aria-hidden="true"></i> Riwayat</a>
                                     @endcan
                                 </x-admin-row-actions>
                             </td>
@@ -170,6 +219,31 @@
                     @endforeach
                 </tbody>
             </table>
+        </div>
+    </div>
+@endif
+    </div>
+
+@if ($blockedApproval = session('booking_approval_blocked'))
+    <div class="modal fade" id="bookingApprovalBlockedModal" tabindex="-1" aria-labelledby="bookingApprovalBlockedModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <span class="kost-modal-icon kost-modal-icon-warning me-3" aria-hidden="true"><i class="bi bi-shield-exclamation"></i></span>
+                    <h2 class="modal-title h5 mb-0" id="bookingApprovalBlockedModalTitle">Akun belum siap disetujui</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2"><strong>{{ $blockedApproval['user_name'] }}</strong></p>
+                    <p class="mb-0">{{ $blockedApproval['message'] }} Status penghuni aktif akan diberikan setelah booking disetujui dan kamar ditetapkan.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Tutup</button>
+                    <a href="{{ $blockedApproval['verification_url'] }}" class="btn btn-primary">
+                        <i class="bi bi-person-vcard me-1" aria-hidden="true"></i>Verifikasi akun
+                    </a>
+                </div>
+            </div>
         </div>
     </div>
 @endif

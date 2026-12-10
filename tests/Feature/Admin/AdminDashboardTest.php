@@ -45,6 +45,14 @@ class AdminDashboardTest extends TestCase
         $invoice = Invoice::factory()->create(['resident_id' => $resident->id, 'total_amount' => 1000000, 'status' => 'unpaid', 'due_date' => Carbon::today()->addDay()->format('Y-m-d')]);
         Payment::factory()->create(['invoice_id' => $invoice->id, 'user_id' => $tenant->id, 'status' => 'pending', 'amount' => 1000000, 'method' => 'transfer']);
         Payment::factory()->create(['invoice_id' => $invoice->id, 'user_id' => $tenant->id, 'status' => 'accepted', 'amount' => 500000, 'method' => 'transfer', 'paid_at' => Carbon::today()->format('Y-m-d')]);
+        Payment::factory()->create([
+            'invoice_id' => $invoice->id,
+            'user_id' => $tenant->id,
+            'status' => Payment::STATUS_REJECTED,
+            'amount' => 250000,
+            'method' => 'transfer',
+            'rejection_reason' => 'Bukti tidak terbaca',
+        ]);
 
         // keluhan terbuka
         Complaint::factory()->create(['room_id' => $roomOcc->id, 'user_id' => $tenant->id, 'status' => Complaint::STATUS_PROCESSING]);
@@ -52,34 +60,85 @@ class AdminDashboardTest extends TestCase
         $response = $this->actingAs($admin)->get(route('admin.dashboard'));
 
         $response->assertOk()
-            ->assertSee('Dashboard Admin/Pemilik')
+            ->assertSee('Dashboard')
+            ->assertSee('Selamat datang, '.$admin->name)
+            ->assertSee('kost-dashboard-hero', false)
+            ->assertDontSee('<details class="admin-dashboard-overview">', false)
+            ->assertSee('Ringkasan pengelolaan kost')
             // sidebar
-            ->assertSee('Kamar')->assertSee('Penghuni')->assertSee('Pemesanan')->assertSee('Pembayaran')->assertSee('Keluhan')->assertSee('Laporan keuangan')
+            ->assertSee('Kamar')->assertSee('Penghuni')->assertSee('Pemesanan')->assertSee('Pembayaran')->assertSee('Keluhan')->assertSee('Laporan Keuangan')
             ->assertDontSee('Fasilitas')
-            // KPI
-            ->assertSee('Penghuni aktif')->assertSee('Calon penghuni')->assertSee('Pemesanan menunggu')->assertSee('Pembayaran menunggu')->assertSee('Keluhan terbuka')
-            // ketersediaan kamar
-            ->assertSee('Ketersediaan kamar')->assertSee('Total kamar')->assertSee('Tersedia')->assertSee('Terisi')
-            // ringkasan pembayaran periode
-            ->assertSee('Ringkasan pembayaran periode')->assertSee('Diterima periode ini')->assertSee('Menunggu verifikasi')->assertSee('Rp 500.000')
+            // ringkasan kamar dan pembayaran langsung terlihat
+            ->assertSee('Ketersediaan kamar')->assertSee('Total kamar')
+            ->assertSee('Ringkasan pembayaran')->assertSee('Pembayaran diterima periode ini')
+            ->assertSee('Menunggu verifikasi')->assertSee('Tagihan belum lunas')
+            ->assertSee('1 tagihan')
+            ->assertSee('1 pembayaran ditolak.')
+            ->assertSee('Status kamar: 1 tersedia, 1 terisi, 0 dipesan, 0 perbaikan dari 2 kamar', false)
+            ->assertSee('Rp 500.000')
+            ->assertSee('Penghuni aktif')->assertSee('Calon penghuni')->assertSee('Pemesanan menunggu')->assertSee('Keluhan terbuka')
             // CTA
-            ->assertSee('Kelola penghuni')->assertSee('Laporan keuangan')
+            ->assertSee('Tambah kamar')->assertSee('Laporan Keuangan')
+            ->assertSee('href="'.route('admin.penghuni.index').'#penghuni-terdaftar"', false)
+            ->assertSee('href="'.route('admin.penghuni.index').'#calon-penghuni-terdaftar"', false)
+            ->assertSee('href="'.route('admin.bookings.index').'"', false)
+            ->assertSee('href="'.route('admin.pembayaran.index').'"', false)
+            ->assertSee('href="'.route('admin.keluhan.index').'"', false)
+            ->assertSee('href="'.route('admin.kamar.index').'"', false)
+            ->assertSee('href="'.route('admin.invoices.index').'"', false)
             // tabel tindakan
-            ->assertSee('Booking ditinjau')->assertSee('Pembayaran diverifikasi')->assertSee('Keluhan ditangani');
+            ->assertSee('Booking ditinjau')->assertSee('Pembayaran menunggu verifikasi')->assertSee('Keluhan ditangani')
+            ->assertSee('kost-dashboard-queue-list', false)
+            ->assertDontSee('table-responsive', false);
+
+        $this->assertSame(1, $response->viewData('kpi')['activeResidents']);
+        $this->assertSame(1, $response->viewData('kpi')['prospective']);
+        $this->assertSame(1, $response->viewData('kpi')['pendingBookings']);
+        $this->assertSame(1, $response->viewData('kpi')['openComplaints']);
     }
 
     /** @test */
-    public function kpi_values_are_from_actual_data(): void
+    public function room_availability_counts_are_from_actual_data(): void
     {
         $admin = User::factory()->admin()->create();
-        $room = Room::factory()->create(['building_id' => Building::factory()->create()->id, 'status' => Room::STATUS_AVAILABLE]);
+        $building = Building::factory()->create();
+        Room::factory()->create(['building_id' => $building->id, 'status' => Room::STATUS_AVAILABLE]);
+        Room::factory()->create(['building_id' => $building->id, 'status' => Room::STATUS_OCCUPIED]);
 
-        // 1 penghuni aktif
-        Resident::factory()->create(['room_id' => $room->id, 'user_id' => User::factory()->tenant()->create()->id, 'status' => Resident::STATUS_ACTIVE]);
-        // 2 calon penghuni
-        User::factory()->prospective()->count(2)->create();
+        $response = $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();
+
+        $this->assertSame(1, $response->viewData('roomCounts')['available']);
+        $this->assertSame(2, $response->viewData('roomCounts')['total']);
+    }
+
+    /** @test */
+    public function empty_action_queues_show_one_calm_empty_state(): void
+    {
+        $admin = User::factory()->admin()->create();
 
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()
-            ->assertSee('Penghuni aktif')->assertSee('Calon penghuni');
+            ->assertSee('Tidak ada yang perlu ditindaklanjuti.')
+            ->assertDontSee('Booking ditinjau')
+            ->assertDontSee('Pembayaran menunggu verifikasi')
+            ->assertDontSee('Keluhan ditangani');
+    }
+
+    /** @test */
+    public function dashboard_styles_keep_summary_and_follow_up_cards_responsive(): void
+    {
+        $css = file_get_contents(resource_path('css/app.css')) ?: '';
+
+        foreach ([
+            '.kost-dashboard .kost-kpi-card {'."\n    min-height: 7rem;",
+            '.kost-dashboard-hero {'."\n    position: relative;",
+            '.kost-dashboard-data-panel {',
+            '.kost-dashboard-room-status-grid {',
+            '.kost-dashboard-progress {',
+            '.kost-dashboard-queue-panel:hover {',
+            '@media (max-width: 991.98px) {'."\n    .kost-dashboard-hero",
+            '@media (max-width: 575.98px) {'."\n    .kost-dashboard-hero",
+        ] as $style) {
+            $this->assertStringContainsString($style, $css, $style);
+        }
     }
 }

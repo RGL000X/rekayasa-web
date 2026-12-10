@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class ResidentService
 {
@@ -23,6 +24,12 @@ class ResidentService
         $room = $booking->room;
         /** @var User $user */
         $user = $booking->user;
+
+        if (! $user->isIdCardVerified() || (! $user->isProspective() && ! $user->isTenant())) {
+            throw ValidationException::withMessages([
+                'user' => 'Akun calon penghuni harus memiliki KTP terverifikasi sebelum kamar dapat diaktifkan.',
+            ]);
+        }
 
         $resident = Resident::query()
             ->where('user_id', $user->id)
@@ -46,7 +53,7 @@ class ResidentService
             ]));
         }
 
-        // Peran: calon penghuni → penghuni hanya setelah verifikasi; jangan menurunkan admin.
+        // Peran penghuni aktif diberikan hanya setelah booking disetujui dan resident dibuat.
         if ($user->isProspective() && $user->isIdCardVerified()) {
             $user->forceFill(['role' => User::ROLE_TENANT])->save();
         }

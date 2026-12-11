@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -198,6 +199,28 @@ class ThemeModeTest extends TestCase
             $this->assertNotFalse($position, "Prospective navigation should contain {$menuItem}.");
             $this->assertTrue($position > $lastPosition, "Prospective navigation should prioritize {$menuItem} in order.");
             $lastPosition = $position;
+        }
+    }
+
+    /** @test */
+    public function authenticated_roles_have_a_mobile_notification_shortcut_on_public_pages(): void
+    {
+        $users = [
+            User::factory()->prospective()->create(),
+            User::factory()->tenant()->create(),
+            User::factory()->admin()->create(),
+        ];
+
+        foreach ($users as $user) {
+            app(NotificationService::class)->send($user, 'test', 'Notifikasi baru', 'Pesan tes.');
+
+            $html = $this->actingAs($user)->get(route('home'))->assertOk()->getContent();
+
+            $this->assertStringContainsString(
+                '<a class="btn kost-navbar-mobile-notification d-lg-none" href="'.route('notifications.index').'"',
+                $html
+            );
+            $this->assertStringContainsString('<span class="badge rounded-pill bg-danger">1</span>', $html);
         }
     }
 

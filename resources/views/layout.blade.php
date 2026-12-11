@@ -12,7 +12,7 @@
     @php
         $currentUser = auth()->user();
         $isProspectiveUser = $currentUser?->isProspective() ?? false;
-        $mobileUnreadCount = $isProspectiveUser ? $currentUser->unreadNotifications()->count() : 0;
+        $mobileUnreadCount = $currentUser?->unreadNotifications()->count() ?? 0;
     @endphp
     <nav class="navbar navbar-expand-lg kost-navbar {{ request()->routeIs('home') ? 'kost-navbar-home' : '' }} {{ $isProspectiveUser ? 'kost-navbar-prospective' : '' }} sticky-top" aria-label="Navigasi utama">
         <div class="container">
@@ -21,7 +21,7 @@
                 <span>eM-Kost</span>
             </a>
             <div class="d-flex align-items-center gap-2 ms-auto">
-                @if ($isProspectiveUser)
+                @auth
                     <a class="btn kost-navbar-mobile-notification d-lg-none" href="{{ route('notifications.index') }}"
                         aria-label="Notifikasi{{ $mobileUnreadCount > 0 ? ', '.$mobileUnreadCount.' belum dibaca' : '' }}"
                         title="Notifikasi">
@@ -30,7 +30,7 @@
                             <span class="badge rounded-pill bg-danger">{{ $mobileUnreadCount }}</span>
                         @endif
                     </a>
-                @endif
+                @endauth
                 <button class="navbar-toggler kost-navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain"
                     aria-controls="navbarMain" aria-expanded="false" aria-label="Buka navigasi">
                     <span class="navbar-toggler-icon"></span>

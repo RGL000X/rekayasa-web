@@ -1,5 +1,10 @@
 # Task Checklist
 
+## Mobile notifications
+
+- [x] ✅ Menampilkan ikon notifikasi di navbar mobile untuk semua role yang sudah masuk.
+  - Catatan: Pintasan notifikasi pada halaman publik kini berlaku untuk admin, penghuni, dan calon penghuni; jumlah notifikasi belum dibaca tetap ditampilkan. Tes `ThemeModeTest` mencakup ketiga role.
+
 ## 1. Project Setup & Configuration
 
 - [x] ✅ Menambahkan profil agent Copilot khusus Laravel backend, Blade UI, dan QA `[Selesai]`

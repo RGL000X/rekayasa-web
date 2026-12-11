@@ -20,6 +20,7 @@ class AdminListsLayoutTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
         $tenant = User::factory()->tenant()->create();
+        User::factory()->prospective()->create();
         $room = Room::factory()->create(['building_id' => Building::factory()->create()->id]);
         $resident = Resident::factory()->create(['room_id' => $room->id, 'user_id' => $tenant->id]);
         $booking = Booking::factory()->create(['room_id' => $room->id, 'user_id' => $tenant->id]);
@@ -39,6 +40,7 @@ class AdminListsLayoutTest extends TestCase
             $this->assertStringContainsString('data-dynamic-list-search', $html, $page);
             $this->assertStringContainsString('data-dynamic-list-status-filters', $html, $page);
             $this->assertStringContainsString('data-dynamic-list-sort', $html, $page);
+            $this->assertStringContainsString('data-dynamic-list-pagination', $html, $page);
             $this->assertStringContainsString('admin-data-table', $html, $page);
             $this->assertStringContainsString('admin-data-table-wrap', $html, $page);
             $this->assertStringContainsString('page-summary-disclosure', $html, $page);
@@ -50,6 +52,9 @@ class AdminListsLayoutTest extends TestCase
             );
             $this->assertStringNotContainsString('bi-three-dots-vertical', $html, $page);
         }
+
+        $residentHtml = $this->actingAs($admin)->get(route('admin.penghuni.index'))->assertOk()->getContent();
+        $this->assertSame(2, substr_count($residentHtml, 'data-dynamic-list-pagination'));
 
         $detailPages = [
             route('admin.kamar.show', $room),

@@ -114,19 +114,83 @@
 .flatpickr-months .flatpickr-next-month:active { transform: translateX(1px); }
 .flatpickr-months .flatpickr-prev-month:hover svg,
 .flatpickr-months .flatpickr-next-month:hover svg { fill: currentColor; }
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-months {
+    position: relative;
+    margin-bottom: 0.4rem;
+    padding: 0.25rem;
+    border-radius: 0.75rem;
+    background: var(--kost-navy);
+}
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-months .flatpickr-month,
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-current-month { color: var(--kost-on-primary); fill: var(--kost-on-primary); }
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-months .flatpickr-prev-month,
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-months .flatpickr-next-month {
+    top: 50%;
+    display: grid;
+    width: 2.1rem;
+    height: 2.1rem;
+    place-items: center;
+    padding: 0;
+    transform: translateY(-50%);
+    border-color: color-mix(in srgb, var(--kost-navy) 24%, var(--kost-border));
+    background: var(--kost-navy-soft);
+    color: var(--kost-navy);
+    fill: var(--kost-navy);
+}
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-months .flatpickr-prev-month svg,
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-months .flatpickr-next-month svg {
+    width: 1rem;
+    height: 1rem;
+    fill: currentColor;
+}
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-months .flatpickr-prev-month svg path,
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-months .flatpickr-next-month svg path { fill: currentColor; }
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-months .flatpickr-prev-month:hover,
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-months .flatpickr-next-month:hover {
+    border-color: var(--kost-navy);
+    background: color-mix(in srgb, var(--kost-navy) 12%, var(--kost-navy-soft));
+    color: var(--kost-navy);
+}
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-months .flatpickr-prev-month:active { transform: translate(-1px, -50%); }
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-months .flatpickr-next-month:active { transform: translate(1px, -50%); }
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-months .flatpickr-prev-month:focus-visible,
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-months .flatpickr-next-month:focus-visible {
+    outline: 2px solid var(--kost-on-primary);
+    outline-offset: 2px;
+}
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-current-month .flatpickr-monthDropdown-months,
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-current-month input.cur-year {
+    color: var(--kost-on-primary);
+    font-weight: 700;
+}
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-current-month .flatpickr-monthDropdown-months { background: transparent; }
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-current-month .flatpickr-monthDropdown-months option {
+    background: var(--kost-surface);
+    color: var(--kost-text);
+}
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-current-month input.cur-year {
+    border-radius: 0.35rem;
+    background: transparent;
+}
+.flatpickr-calendar:not(.kost-period-calendar) .flatpickr-current-month input.cur-year:focus { background: rgb(255 255 255 / 12%); }
 .flatpickr-weekdays { height: 2rem; background: transparent; }
-span.flatpickr-weekday { background: transparent; color: var(--kost-muted); font-size: 0.72rem; font-weight: 700; }
+span.flatpickr-weekday { background: transparent; color: var(--kost-muted); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.035em; text-transform: uppercase; }
+.flatpickr-days,
+.flatpickr-days .dayContainer { width: 100%; min-width: 100%; max-width: 100%; }
 .flatpickr-day {
-    max-width: 2.15rem;
-    height: 2.15rem;
-    line-height: 2.1rem;
+    flex-basis: 14.285%;
+    max-width: none;
+    height: 2.35rem;
+    line-height: 2.35rem;
     border: 0;
-    border-radius: 0.65rem;
+    border-radius: 0.7rem;
     color: var(--kost-text);
     font-weight: 500;
+    transition: color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
 }
 .flatpickr-day:hover,
 .flatpickr-day:focus { border: 0; background: var(--kost-navy-soft); color: var(--kost-navy); }
+.flatpickr-day:focus-visible { outline: 2px solid var(--kost-navy); outline-offset: 1px; }
 .flatpickr-day.today { border: 1px solid var(--kost-navy); color: var(--kost-navy); }
 .flatpickr-day.selected,
 .flatpickr-day.startRange,
@@ -140,6 +204,7 @@ span.flatpickr-weekday { background: transparent; color: var(--kost-muted); font
     border: 0;
     background: var(--kost-navy);
     color: var(--kost-on-primary);
+    box-shadow: 0 0.2rem 0.45rem rgba(var(--bs-primary-rgb), 0.2);
 }
 .flatpickr-day.inRange,
 .flatpickr-day.week.selected {
@@ -1501,7 +1566,7 @@ a:hover { text-decoration: none; }
 .tenant-dashboard-invoice-amount { display: grid; gap: 0.1rem; }
 .tenant-dashboard-invoice-amount > span { color: var(--kost-muted); font-size: 0.7rem; }
 .tenant-dashboard-invoice-amount > strong { color: var(--kost-text); font-size: 1.2rem; font-weight: 750; line-height: 1.2; }
-.tenant-dashboard-invoice-status { flex: 0 0 auto; padding: 0.4rem 0.65rem; border-radius: 999px; font-size: 0.7rem; }
+.tenant-dashboard-invoice-status { flex: 0 0 auto; }
 .tenant-dashboard-invoice-meta { display: grid; gap: 0.45rem; margin-top: 0.75rem; color: var(--kost-muted); font-size: 0.75rem; }
 .tenant-dashboard-invoice-details .tenant-dashboard-invoice-meta { margin-top: 0.55rem; }
 .tenant-dashboard-invoice-meta > span { display: flex; align-items: flex-start; gap: 0.4rem; }
@@ -1571,6 +1636,48 @@ a:hover { text-decoration: none; }
 }
 .kost-dashboard-section-heading h2 { margin: 0; font-size: 1.05rem; font-weight: 700; }
 .kost-dashboard-section-heading p { margin: 0.25rem 0 0; color: var(--kost-muted); font-size: 0.82rem; }
+.prospective-booking-list { display: grid; gap: 0.75rem; padding: 1rem 1.15rem; }
+.prospective-booking-item {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1.1fr) minmax(14rem, 1fr) minmax(12rem, auto);
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1rem;
+    border: 1px solid var(--kost-border);
+    border-radius: 0.9rem;
+    background: var(--kost-surface);
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+.prospective-booking-item:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--kost-navy) 28%, var(--kost-border));
+    box-shadow: var(--kost-shadow);
+}
+.prospective-booking-room { display: flex; min-width: 0; align-items: center; gap: 0.8rem; }
+.prospective-booking-room-icon {
+    display: grid;
+    width: 2.8rem;
+    height: 2.8rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--kost-navy) 15%, var(--kost-border));
+    border-radius: 0.8rem;
+    background: var(--kost-navy-soft);
+    color: var(--kost-navy);
+    font-size: 1.15rem;
+}
+.prospective-booking-room-copy { min-width: 0; }
+.prospective-booking-label,
+.prospective-booking-period dt { color: var(--kost-muted); font-size: 0.68rem; font-weight: 650; }
+.prospective-booking-room-copy h3 { margin: 0.08rem 0 0; color: var(--kost-text); font-size: 1rem; font-weight: 750; }
+.prospective-booking-room-copy p { display: flex; align-items: center; gap: 0.35rem; margin: 0.18rem 0 0; color: var(--kost-muted); font-size: 0.74rem; overflow-wrap: anywhere; }
+.prospective-booking-period { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 0.65rem; margin: 0; padding: 0.65rem 0.8rem; border: 1px solid var(--kost-border); border-radius: 0.75rem; background: var(--kost-surface-2); }
+.prospective-booking-period > div { min-width: 0; }
+.prospective-booking-period dt { margin: 0; }
+.prospective-booking-period dd { margin: 0.18rem 0 0; color: var(--kost-text); font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.prospective-booking-period > .bi { flex: 0 0 auto; color: var(--kost-muted); font-size: 0.8rem; }
+.prospective-booking-action { display: flex; align-items: center; justify-content: flex-end; gap: 0.65rem; }
+.prospective-booking-action .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; min-height: 2.3rem; border-radius: 0.65rem; font-size: 0.75rem; font-weight: 650; white-space: nowrap; }
 .kost-dashboard-empty {
     display: flex;
     min-height: 16rem;
@@ -2004,6 +2111,26 @@ a:hover { text-decoration: none; }
 .kost-badge-danger { background: var(--kost-danger-bg); color: var(--kost-danger); }
 .kost-badge-info { background: var(--kost-info-bg); color: var(--kost-info); }
 .kost-badge-neutral { background: var(--kost-surface-2); color: var(--kost-muted); border: 1px solid var(--kost-border); }
+.kost-status-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    padding: 0.3rem 0.62rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+.kost-status-badge-success { color: var(--kost-success); background: var(--kost-success-bg); border-color: color-mix(in srgb, var(--kost-success) 22%, transparent); }
+.kost-status-badge-info { color: var(--kost-info); background: var(--kost-info-bg); border-color: color-mix(in srgb, var(--kost-info) 20%, transparent); }
+.kost-status-badge-warning { color: var(--kost-warning); background: var(--kost-warning-bg); border-color: color-mix(in srgb, var(--kost-warning) 24%, transparent); }
+.kost-status-badge-danger { color: var(--kost-danger); background: var(--kost-danger-bg); border-color: color-mix(in srgb, var(--kost-danger) 22%, transparent); }
+.kost-status-badge-neutral { color: var(--kost-muted); background: var(--kost-surface-2); border-color: var(--kost-border); }
 
 /* tables */
 .kost-table thead th { background: var(--kost-surface-2); color: var(--kost-muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; border-bottom: 1px solid var(--kost-border); }
@@ -2083,27 +2210,174 @@ a:hover { text-decoration: none; }
     border-color: var(--kost-border);
     border-radius: 0.75rem;
 }
+.kost-navbar-mobile-notification {
+    position: relative;
+    display: inline-flex;
+    width: 2.75rem;
+    height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid var(--kost-border);
+    border-radius: 0.75rem;
+    color: var(--kost-navy);
+    background: var(--kost-surface);
+}
+.kost-navbar-mobile-notification:hover,
+.kost-navbar-mobile-notification:focus-visible {
+    color: var(--kost-navy);
+    background: var(--kost-navy-soft);
+}
+.kost-navbar-mobile-notification .badge {
+    position: absolute;
+    top: -0.3rem;
+    right: -0.35rem;
+    min-width: 1.15rem;
+    padding: 0.2rem 0.3rem;
+    font-size: 0.65rem;
+}
 .kost-navbar .navbar-collapse { min-width: 0; }
+.kost-navbar-menu .offcanvas-body {
+    display: flex;
+    flex-grow: 1;
+    align-items: center;
+    padding: 0;
+    overflow: visible;
+}
 .kost-navbar .navbar-nav { min-width: 0; }
 .kost-navbar .nav-link { overflow-wrap: anywhere; }
 
 @media (max-width: 991.98px) {
-    .kost-navbar .navbar-collapse {
-        margin-top: 0.65rem;
-        padding: 0.65rem 0 0.9rem;
-        border-top: 1px solid var(--kost-border);
+    body:has(.kost-navbar-menu.collapsing),
+    body:has(.kost-navbar-menu.show) {
+        overflow: hidden;
+        padding-right: var(--kost-navbar-scrollbar-compensation, 0px);
+    }
+
+    .kost-navbar-menu {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        z-index: 1030;
+        width: min(23rem, 90vw);
+        max-height: calc(100vh - 4.25rem);
+        max-height: calc(100dvh - 4.25rem);
+        overflow-y: auto;
+        color: var(--kost-text);
+        background: var(--kost-surface);
+        border: 1px solid var(--kost-border);
+        border-top: 0;
+        border-radius: 0 0 0 1rem;
+        box-shadow: -0.5rem 1rem 2rem rgb(15 23 42 / 12%);
+    }
+    .kost-navbar-menu.collapsing { transition: height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .kost-navbar-menu .offcanvas-header {
+        min-height: 4.5rem;
+        padding: 0.8rem 1rem;
+        border-bottom: 1px solid var(--kost-border);
+    }
+    .kost-navbar-menu .offcanvas-body {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 1rem;
+        overflow: visible;
     }
     .kost-navbar .navbar-nav { align-items: stretch !important; }
     .kost-navbar .nav-item { min-width: 0; }
-    .kost-navbar-actions {
-        gap: 0.35rem;
-        margin-top: 0.55rem;
-        padding-top: 0.7rem;
+    .kost-navbar-links {
+        gap: 0.3rem !important;
+        margin: 0 !important;
+        padding-bottom: 0.9rem;
+        border-bottom: 1px solid var(--kost-border);
+    }
+    .kost-navbar-mobile-section {
+        margin-top: 0.35rem;
+        padding: 0.75rem 0.8rem 0.25rem;
         border-top: 1px solid var(--kost-border);
+        color: var(--kost-muted);
+        font-size: 0.66rem;
+        font-weight: 750;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+    .kost-navbar-menu .kost-navbar-links .nav-link,
+    .kost-navbar-menu .kost-navbar-actions .nav-link {
+        width: 100%;
+        min-height: 3rem;
+        justify-content: flex-start;
+        padding: 0.7rem 0.8rem;
+        text-align: left;
+    }
+    .kost-navbar-actions {
+        gap: 0.3rem !important;
+        margin: 0.85rem 0 0 !important;
+        padding: 0 !important;
+        border: 0;
     }
     .kost-navbar-actions .nav-item { width: 100%; }
     .kost-navbar-actions .kost-navbar-login,
     .kost-navbar-actions .kost-navbar-register { width: 100%; }
+    .kost-navbar-menu .kost-profile-menu-wrapper {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.35rem;
+    }
+    .kost-navbar-prospective .kost-navbar-menu .kost-profile-menu-wrapper > .kost-notification-trigger { display: none; }
+    .kost-navbar-menu .kost-profile-dropdown { width: 100%; }
+    .kost-navbar-menu .kost-profile-trigger {
+        width: 100%;
+        max-width: none;
+        min-height: 3rem;
+        justify-content: flex-start;
+        padding: 0.35rem 0.6rem;
+        border: 1px solid var(--kost-border);
+        border-radius: 0.75rem;
+        background: var(--kost-surface-2);
+    }
+    .kost-navbar-menu .kost-profile-menu {
+        position: static !important;
+        width: 100%;
+        max-width: 100%;
+        max-height: none;
+        margin: 0.35rem 0 0 !important;
+        transform: none !important;
+    }
+    .kost-navbar-menu .kost-profile-identity { display: block !important; }
+    .kost-navbar-menu .kost-theme-nav-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 0.3rem;
+        padding: 0.65rem 0.75rem;
+        border-top: 1px solid var(--kost-border);
+    }
+    .kost-navbar-menu .kost-theme-toggle { min-height: 2.5rem; }
+
+    .admin-shell .kost-topbar .kost-profile-menu,
+    .tenant-shell .kost-topbar .kost-profile-menu {
+        max-height: calc(100vh - 7rem);
+        max-height: calc(100dvh - 7rem);
+        overflow-y: auto;
+    }
+}
+
+@media (min-width: 992px) {
+    .kost-navbar-menu .offcanvas-body { gap: 1.25rem; }
+    .kost-navbar-actions { flex: 0 0 auto; gap: 0.4rem !important; }
+    .kost-navbar-menu .nav-link { white-space: nowrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kost-navbar-menu.collapsing {
+        transition: none !important;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .prospective-booking-list { padding: 0.85rem; }
+    .prospective-booking-item { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; padding: 0.85rem; }
+    .prospective-booking-action { justify-content: space-between; }
 }
 
 /* responsive */
@@ -2117,7 +2391,7 @@ a:hover { text-decoration: none; }
 .kost-notification-trigger { border-radius: 0.75rem; }
 .kost-notification-trigger .bi { font-size: 1.1rem; }
 .kost-profile-menu {
-    width: min(21rem, calc(100vw - 1.5rem));
+    width: min(21rem, calc(100vw - 2rem));
     margin-top: 0.65rem !important;
     padding: 0;
     overflow: hidden;
@@ -2537,14 +2811,13 @@ a:hover { text-decoration: none; }
     .kost-dashboard-queue-item { gap: 0.4rem; padding: 0.55rem; }
     .kost-dashboard-queue-item .btn { min-width: 3.9rem; padding: 0.3rem 0.4rem; }
     .kost-mobile-menu { --bs-offcanvas-width: min(17.5rem, 88vw); }
-    .kost-navbar .navbar-collapse { padding-top: 0.5rem; }
     .kost-navbar .navbar-nav { align-items: stretch !important; }
     .kost-navbar .nav-item { min-width: 0; }
     .kost-theme-toggle { min-height: 2.5rem; }
     .kost-profile-menu-wrapper { gap: 0; }
     .kost-profile-trigger { padding-right: 0.1rem; }
     .kost-profile-trigger::after { margin-left: 0; }
-    .kost-profile-menu { width: min(21rem, calc(100vw - 1rem)); }
+    .kost-profile-menu { width: min(21rem, calc(100vw - 2rem)); }
     .kost-notification-modal-header { gap: 0.55rem; padding: 0.85rem; }
     .kost-notification-modal-all { padding: 0.35rem; font-size: 0.72rem; }
     .kost-notification-modal-icon { width: 2.4rem; height: 2.4rem; }
@@ -2650,7 +2923,7 @@ a:hover { text-decoration: none; }
 .tenant-history-amount { color: var(--kost-text); font-weight: 700; white-space: nowrap; }
 .tenant-history-proof { display: inline-flex; align-items: center; gap: 0.35rem; border-radius: 0.6rem; white-space: nowrap; }
 .tenant-history-status-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
-.tenant-history-status { padding: 0.35rem 0.65rem; border-radius: 999px; font-size: 0.72rem; white-space: nowrap; }
+.tenant-history-status { white-space: nowrap; }
 .tenant-history-rejection { max-width: 13rem; color: var(--kost-danger); font-size: 0.75rem; line-height: 1.35; overflow-wrap: anywhere; }
 .tenant-history-empty {
     display: flex;
@@ -2673,6 +2946,33 @@ a:hover { text-decoration: none; }
 .tenant-invoice-policy { display: flex; align-items: center; gap: 0.4rem; margin: 0; color: var(--kost-muted); font-size: 0.78rem; }
 .tenant-invoice-policy .bi { flex: 0 0 auto; color: var(--kost-info); }
 .tenant-invoice-pay { width: 100%; min-height: 2.5rem; border-radius: 0.7rem; font-weight: 650; }
+.tenant-invoice-state {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--kost-border);
+    border-radius: 0.75rem;
+    background: var(--kost-surface);
+}
+.tenant-invoice-state-icon {
+    display: grid;
+    width: 2.2rem;
+    height: 2.2rem;
+    place-items: center;
+    border-radius: 0.65rem;
+    font-size: 1rem;
+}
+.tenant-invoice-state strong,
+.tenant-invoice-state small { display: block; }
+.tenant-invoice-state strong { color: var(--kost-text); font-size: 0.82rem; font-weight: 700; }
+.tenant-invoice-state small { margin-top: 0.12rem; color: var(--kost-muted); font-size: 0.76rem; line-height: 1.4; }
+.tenant-invoice-state-pending { border-color: color-mix(in srgb, var(--kost-info) 28%, var(--kost-border)); }
+.tenant-invoice-state-pending .tenant-invoice-state-icon { background: var(--kost-info-bg); color: var(--kost-info); }
+.tenant-invoice-state-success { border-color: color-mix(in srgb, var(--kost-success) 28%, var(--kost-border)); }
+.tenant-invoice-state-success .tenant-invoice-state-icon { background: var(--kost-success-bg); color: var(--kost-success); }
 .payment-toolbar { border-radius: 1rem; }
 .payment-filter-count {
     display: inline-flex;
@@ -2737,7 +3037,7 @@ a:hover { text-decoration: none; }
     white-space: nowrap;
 }
 .payment-card-subtitle { margin: 0.15rem 0 0; color: var(--kost-muted); font-size: 0.8rem; }
-.payment-status-badge { flex: 0 0 auto; padding: 0.4rem 0.7rem; border-radius: 999px; white-space: nowrap; }
+.payment-status-badge { flex: 0 0 auto; }
 .payment-card-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: 0.65rem; min-width: 0; padding: 0.35rem 1.1rem 0.9rem; }
 .payment-card-summary {
     display: grid;
@@ -3435,6 +3735,34 @@ a:hover { text-decoration: none; }
 .booking-confirmation-status-note > span:last-child { display: grid; gap: 0.15rem; padding-top: 0.1rem; }
 .booking-confirmation-status-note strong { color: var(--kost-text); font-size: 0.76rem; }
 .booking-confirmation-status-note small { color: var(--kost-muted); font-size: 0.71rem; line-height: 1.5; }
+.booking-existing-request {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1rem;
+    max-width: 48rem;
+    margin: 1.5rem auto;
+    padding: clamp(1rem, 3vw, 1.5rem);
+    border: 1px solid color-mix(in srgb, var(--kost-navy) 22%, var(--kost-border));
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--kost-navy-soft) 28%, var(--kost-surface));
+    box-shadow: var(--kost-shadow);
+}
+.booking-existing-request-icon {
+    display: grid;
+    width: 2.8rem;
+    height: 2.8rem;
+    place-items: center;
+    border-radius: 0.85rem;
+    background: color-mix(in srgb, var(--kost-navy) 12%, var(--kost-surface));
+    color: var(--kost-navy);
+    font-size: 1.1rem;
+}
+.booking-existing-request-content h2 { margin: 0; color: var(--kost-text); font-size: 1.05rem; font-weight: 750; }
+.booking-existing-request-content > p { margin: 0.4rem 0 0.8rem; color: var(--kost-muted); font-size: 0.88rem; line-height: 1.6; }
+.booking-existing-request-meta { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.booking-existing-request-meta span { padding: 0.3rem 0.6rem; border: 1px solid var(--kost-border); border-radius: 999px; background: var(--kost-surface); color: var(--kost-text); font-size: 0.75rem; font-weight: 650; }
+.booking-existing-request-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 1rem; }
+.booking-existing-request-actions .btn { display: inline-flex; align-items: center; gap: 0.45rem; border-radius: 0.7rem; }
 .booking-confirmation-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; padding: 0 1.15rem 1.15rem; }
 .booking-confirmation-actions .btn { display: inline-flex; min-height: 2.5rem; align-items: center; justify-content: center; gap: 0.4rem; border-radius: 0.65rem; padding-inline: 0.85rem; font-size: 0.74rem; font-weight: 650; }
 @media (max-width: 575.98px) {
@@ -3443,6 +3771,10 @@ a:hover { text-decoration: none; }
     .booking-confirmation-details { grid-template-columns: minmax(0, 1fr); padding: 0.85rem; }
     .booking-confirmation-card-heading { align-items: flex-start; padding: 0.85rem; }
     .booking-confirmation-status-note { margin-inline: 0.85rem; }
+    .booking-existing-request { grid-template-columns: 1fr; }
+    .booking-existing-request-icon { width: 2.5rem; height: 2.5rem; }
+    .booking-existing-request-actions { flex-direction: column; }
+    .booking-existing-request-actions .btn { justify-content: center; }
     .booking-confirmation-actions { flex-direction: column; padding: 0 0.85rem 0.85rem; }
     .booking-confirmation-actions .btn { width: 100%; }
 }
@@ -3643,7 +3975,7 @@ a:hover { text-decoration: none; }
 .complaint-list-card-meta time { display: inline-flex; align-items: center; gap: 0.35rem; }
 .complaint-list-card-meta .bi { color: var(--kost-navy); }
 .complaint-list-card-id { color: var(--kost-text); font-weight: 700; }
-.complaint-list-status { flex: 0 0 auto; padding: 0.38rem 0.65rem; border-radius: 999px; font-size: 0.72rem; }
+.complaint-list-status { flex: 0 0 auto; }
 .complaint-list-card-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: 0.55rem; padding: 1rem; }
 .complaint-list-card-body h3 { margin: 0; color: var(--kost-text); font-size: 1rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .complaint-list-description { display: -webkit-box; margin: 0; overflow: hidden; color: var(--kost-muted); font-size: 0.84rem; line-height: 1.55; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
@@ -3674,11 +4006,13 @@ a:hover { text-decoration: none; }
 .complaint-update-body .form-label { color: var(--kost-text); font-size: 0.82rem; font-weight: 650; }
 .complaint-update-body .form-control,
 .complaint-update-body .form-select { min-height: 2.8rem; border-color: var(--kost-border); border-radius: 0.7rem; background-color: var(--kost-surface); color: var(--kost-text); }
+.complaint-update-body .input-group-text { border-color: var(--kost-border); background: var(--kost-surface-2); color: var(--kost-muted); }
 .complaint-update-body textarea.form-control { min-height: 7rem; }
 .complaint-history { margin-top: 0; }
 .complaint-history .booking-timeline { padding: 1.1rem; }
 .complaint-history-empty { margin: 1rem; min-height: 9rem; }
 .complaint-timeline .booking-timeline-note { white-space: pre-line; }
+.complaint-resolved-icon { background: var(--kost-success-bg); color: var(--kost-success); }
 .complaint-handling-note { display: flex; align-items: flex-start; gap: 0.7rem; margin: 0 1.3rem 1.2rem; padding: 0.85rem 1rem; border: 1px solid var(--kost-border); border-radius: 0.8rem; background: var(--kost-navy-soft); }
 .complaint-handling-note-icon { display: inline-flex; width: 2rem; height: 2rem; flex: 0 0 auto; align-items: center; justify-content: center; border-radius: 0.65rem; background: var(--kost-surface); color: var(--kost-navy); }
 .complaint-handling-note strong { color: var(--kost-text); font-size: 0.82rem; }
@@ -3820,9 +4154,34 @@ a:hover { text-decoration: none; }
 }
 .payment-confirmation-hero > div > p:last-child { margin: 0.4rem 0 0; color: var(--kost-muted); font-size: 0.88rem; }
 .payment-confirmation-back { display: inline-flex; min-height: 2.55rem; align-items: center; gap: 0.45rem; border-radius: 0.7rem; font-weight: 600; white-space: nowrap; }
-.payment-confirmation-errors { display: flex; align-items: flex-start; gap: 0.7rem; }
-.payment-confirmation-errors > .bi { margin-top: 0.15rem; flex: 0 0 auto; }
-.payment-confirmation-errors ul { padding-left: 1.15rem; }
+.payment-confirmation-errors {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 0.8rem;
+    margin-bottom: 1.25rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid color-mix(in srgb, var(--kost-danger) 28%, var(--kost-border));
+    border-radius: 0.95rem;
+    background: color-mix(in srgb, var(--kost-danger-bg) 68%, var(--kost-surface));
+    color: var(--kost-text);
+}
+.payment-confirmation-errors-icon {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    border-radius: 0.65rem;
+    background: var(--kost-danger-bg);
+    color: var(--kost-danger);
+}
+.payment-confirmation-errors-content > strong { display: block; color: var(--kost-text); font-size: 0.95rem; }
+.payment-confirmation-errors-content > p { margin: 0.2rem 0 0.55rem; color: var(--kost-muted); font-size: 0.82rem; }
+.payment-confirmation-errors ul { display: grid; gap: 0.3rem; margin: 0; padding-left: 1.1rem; }
+.payment-confirmation-errors li { color: var(--kost-danger); font-size: 0.84rem; }
+.payment-confirmation-errors a { color: inherit; text-decoration: none; }
+.payment-confirmation-errors a:hover,
+.payment-confirmation-errors a:focus-visible { text-decoration: underline; text-underline-offset: 0.15em; }
 .payment-invoice-summary,
 .payment-confirmation-form {
     overflow: hidden;

@@ -103,7 +103,7 @@
                             <i class="bi bi-balloon-heart-fill"></i>
                             <i class="bi bi-stars"></i>
                         </div>
-                        <span class="badge rounded-pill text-bg-success mb-3">AKUN TERVERIFIKASI</span>
+                        <span class="kost-status-badge kost-status-badge-success mb-3">AKUN TERVERIFIKASI</span>
                         <div class="tenant-welcome-icon mx-auto mb-3" aria-hidden="true">
                             <i class="bi bi-house-heart-fill"></i>
                         </div>

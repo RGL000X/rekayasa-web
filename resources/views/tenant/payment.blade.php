@@ -23,13 +23,36 @@
     </header>
 
     @if ($errors->any())
-        <div class="alert alert-danger payment-confirmation-errors" role="alert">
-            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
-            <div>
-                <strong>Konfirmasi belum dapat dikirim.</strong>
-                <ul class="mb-0 mt-1">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
+        @php
+            $paymentFieldLabels = [
+                'method' => 'Metode pembayaran',
+                'amount' => 'Nominal pembayaran',
+                'paid_at' => 'Tanggal pembayaran',
+                'sender_name' => 'Nama pengirim',
+                'proof' => 'Bukti transfer',
+            ];
+            $paymentErrorTargets = [
+                'method' => '#method-transfer',
+                'amount' => '#amount',
+                'paid_at' => '#paid_at',
+                'sender_name' => '#sender_name',
+                'proof' => '#proof',
+            ];
+        @endphp
+        <div class="payment-confirmation-errors" role="alert" aria-labelledby="paymentErrorTitle">
+            <span class="payment-confirmation-errors-icon" aria-hidden="true"><i class="bi bi-exclamation-circle-fill"></i></span>
+            <div class="payment-confirmation-errors-content">
+                <strong id="paymentErrorTitle">Periksa kembali data pembayaran</strong>
+                <p>Ada bagian yang belum lengkap atau tidak sesuai. Pilih keterangan di bawah untuk menuju kolomnya.</p>
+                <ul>
+                    @foreach ($errors->getMessages() as $field => $messages)
+                        @foreach ($messages as $message)
+                            <li>
+                                <a href="{{ $paymentErrorTargets[$field] ?? '#payment-methods' }}">
+                                    <strong>{{ $paymentFieldLabels[$field] ?? 'Data pembayaran' }}:</strong> {{ $message }}
+                                </a>
+                            </li>
+                        @endforeach
                     @endforeach
                 </ul>
             </div>
@@ -50,7 +73,7 @@
                 <div class="payment-invoice-total">
                     <span>Total yang perlu dibayar</span>
                     <strong>Rp {{ number_format($total, 0, ',', '.') }}</strong>
-                    <span class="badge {{ $invoice->status === \App\Models\Invoice::STATUS_PAID ? 'text-bg-success' : 'text-bg-warning' }}">
+                    <span class="kost-status-badge {{ $invoice->status === \App\Models\Invoice::STATUS_PAID ? 'kost-status-badge-success' : 'kost-status-badge-warning' }}">
                         {{ \App\Support\StatusLabels::invoice($invoice->status) }}
                     </span>
                 </div>
@@ -94,7 +117,7 @@
                     </div>
                 </div>
 
-                <fieldset class="payment-method-fieldset">
+                <fieldset class="payment-method-fieldset" id="payment-methods">
                     <legend>Metode pembayaran</legend>
                     <div class="payment-method-options">
                         <label class="payment-method-card" for="method-transfer">

@@ -37,6 +37,8 @@ class ResidentService
             ->whereDate('start_date', $booking->start_date->format('Y-m-d'))
             ->first();
 
+        $this->assertNoOtherCurrentResidency($user, $resident?->id);
+
         $attributes = [
             'end_date' => $booking->end_date?->format('Y-m-d'),
             'status' => Resident::STATUS_ACTIVE,
@@ -70,6 +72,8 @@ class ResidentService
             abort_unless($user->isIdCardVerified(), 422, 'KTP calon penghuni harus divalidasi sebelum menjadi penghuni.');
         }
 
+        $this->assertNoOtherCurrentResidency($user);
+
         $resident = Resident::create([
             'user_id' => $user->id,
             'room_id' => $room->id,
@@ -85,6 +89,35 @@ class ResidentService
         $this->syncRoomStatus($room->fresh());
 
         return $resident;
+    }
+
+    public function currentResidencyFor(User $user): ?Resident
+    {
+        return Resident::query()
+            ->with('room')
+            ->where('user_id', $user->id)
+            ->whereIn('status', [Resident::STATUS_ACTIVE, Resident::STATUS_DEACTIVATED])
+            ->first();
+    }
+
+    public function assertNoOtherCurrentResidency(User $user, ?int $exceptResidentId = null): void
+    {
+        $currentResident = Resident::query()
+            ->with('room')
+            ->where('user_id', $user->id)
+            ->whereIn('status', [Resident::STATUS_ACTIVE, Resident::STATUS_DEACTIVATED])
+            ->when($exceptResidentId, fn ($query) => $query->whereKeyNot($exceptResidentId))
+            ->first();
+
+        if ($currentResident) {
+            $roomLabel = $currentResident->room?->number
+                ? 'Kamar '.$currentResident->room->number
+                : 'kamar yang sudah ditetapkan';
+
+            throw ValidationException::withMessages([
+                'user' => 'Calon penghuni masih terikat dengan '.$roomLabel.'. Akhiri masa tinggal tersebut sebelum menyetujui pemesanan lain.',
+            ]);
+        }
     }
 
     /**

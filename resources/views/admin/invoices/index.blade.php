@@ -49,7 +49,8 @@
         <p>Tagihan yang dibuat untuk penghuni aktif akan muncul di sini.</p>
     </div>
 @else
-    <div class="admin-invoice-list" aria-label="Daftar tagihan">
+    <div data-dynamic-list data-dynamic-list-unit="tagihan">
+        <div class="admin-invoice-list" aria-label="Daftar tagihan" data-dynamic-list-items>
         @foreach ($invoices as $invoice)
             @php
                 $isPaid = $invoice->status === \App\Models\Invoice::STATUS_PAID;
@@ -57,7 +58,7 @@
                 $residentName = $invoice->resident?->user?->name ?? 'Penghuni tidak tersedia';
                 $roomNumber = $invoice->resident?->room?->number;
             @endphp
-            <article class="kost-card admin-invoice-card">
+            <article class="kost-card admin-invoice-card" data-dynamic-item data-id="{{ $invoice->id }}" data-created-at="{{ $invoice->period_start->getTimestamp() }}">
                 <div class="admin-invoice-main">
                     <span class="admin-summary-icon {{ $isPaid ? 'admin-summary-icon-success' : 'admin-summary-icon-warning' }}" aria-hidden="true">
                         <i class="bi {{ $isPaid ? 'bi-check2-circle' : 'bi-receipt' }}"></i>
@@ -89,6 +90,8 @@
                 </details>
             </article>
         @endforeach
+        </div>
+        <div class="rooms-pagination-bar admin-list-pagination" data-dynamic-list-pagination></div>
     </div>
 @endif
 @endsection

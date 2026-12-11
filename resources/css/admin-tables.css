@@ -120,6 +120,18 @@
 .admin-status-warning { color: var(--kost-warning); background: var(--kost-warning-bg); border-color: color-mix(in srgb, var(--kost-warning) 24%, transparent); }
 .admin-status-danger { color: var(--kost-danger); background: var(--kost-danger-bg); border-color: color-mix(in srgb, var(--kost-danger) 22%, transparent); }
 .admin-status-neutral { color: var(--kost-muted); background: var(--kost-surface-2); border-color: var(--kost-border); }
+.admin-table-approval-blocked {
+    display: flex;
+    max-width: 20rem;
+    align-items: flex-start;
+    gap: 0.35rem;
+    margin-top: 0.45rem;
+    color: var(--kost-warning);
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+.admin-table-approval-blocked .bi { flex: 0 0 auto; margin-top: 0.05rem; }
 
 .prospective-table .admin-status-badge {
     min-width: 0;
@@ -243,11 +255,15 @@
 .admin-invoice-list { display: grid; gap: 0.75rem; }
 .admin-invoice-card {
     display: grid;
-    grid-template-columns: minmax(12rem, 1.35fr) minmax(10rem, 1fr) minmax(8rem, 0.8fr) minmax(10rem, 1fr) auto auto;
+    grid-template-columns: minmax(13rem, 1.45fr) minmax(14rem, 1.25fr) minmax(8.5rem, 0.85fr) minmax(10rem, 1fr) minmax(7rem, 0.7fr) auto;
     align-items: center;
-    gap: 1rem;
+    gap: 0.85rem 1rem;
+    min-height: 5rem;
     padding: 1rem 1.1rem;
+    border-radius: 0.9rem;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
+.admin-invoice-card:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--kost-navy) 24%, var(--kost-border)); }
 .admin-invoice-main { display: flex; min-width: 0; align-items: center; gap: 0.75rem; }
 .admin-invoice-main h2 { margin: 0; color: var(--kost-text); font-size: 0.95rem; font-weight: 700; overflow-wrap: anywhere; }
 .admin-invoice-main p { margin: 0.25rem 0 0; color: var(--kost-muted); font-size: 0.8rem; }
@@ -263,6 +279,7 @@
 .admin-invoice-due strong,
 .admin-invoice-total strong,
 .admin-invoice-details > div strong { color: var(--kost-text); font-size: 0.82rem; font-weight: 650; overflow-wrap: anywhere; }
+.admin-invoice-period strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .admin-invoice-total strong { font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 .admin-invoice-status { display: grid; justify-items: start; gap: 0.3rem; }
 .admin-invoice-details { position: relative; }
@@ -279,7 +296,8 @@
     list-style: none;
 }
 .admin-invoice-details summary::-webkit-details-marker { display: none; }
-.admin-invoice-details summary:hover { background: var(--kost-navy-soft); color: var(--kost-navy); }
+.admin-invoice-details summary:hover,
+.admin-invoice-details summary:focus-visible { background: var(--kost-navy-soft); color: var(--kost-navy); outline: 2px solid color-mix(in srgb, var(--kost-navy) 35%, transparent); outline-offset: 2px; }
 .admin-invoice-details > div {
     position: absolute;
     z-index: 5;
@@ -295,10 +313,18 @@
     box-shadow: var(--kost-shadow);
 }
 
-@media (min-width: 576px) and (max-width: 1199.98px) {
-    .admin-invoice-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr); }
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    .admin-invoice-card { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
     .admin-invoice-main { grid-column: 1 / -1; padding-bottom: 0.75rem; border-bottom: 1px solid var(--kost-border); }
-    .admin-invoice-details { justify-self: end; }
+    .admin-invoice-period strong { white-space: normal; }
+    .admin-invoice-details { grid-column: 5; justify-self: end; }
+}
+
+@media (min-width: 576px) and (max-width: 767.98px) {
+    .admin-invoice-card { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 0.85rem; }
+    .admin-invoice-main { grid-column: 1 / -1; padding-bottom: 0.75rem; border-bottom: 1px solid var(--kost-border); }
+    .admin-invoice-period strong { white-space: normal; }
+    .admin-invoice-details { grid-column: 3; justify-self: end; }
 }
 
 /* Dynamic toolbar — konsisten untuk semua tabel admin. */
@@ -333,6 +359,7 @@
     .admin-invoice-card { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; padding: 0.9rem; }
     .admin-invoice-main { grid-column: 1 / -1; padding-bottom: 0.75rem; border-bottom: 1px solid var(--kost-border); }
     .admin-invoice-status { align-content: start; }
+    .admin-invoice-period strong { white-space: normal; }
     .admin-invoice-details { grid-column: 2; justify-self: end; }
     .admin-invoice-details > div { right: 0; }
 }

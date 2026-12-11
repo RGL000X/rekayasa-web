@@ -828,6 +828,21 @@ Progress konfigurasi dan dokumentasi agent: 100%. Progress implementasi eM-Kost:
   - Admin melihat antrean yang perlu ditindaklanjuti terlebih dahulu; KPI serta ringkasan kamar/keuangan dibuka saat diperlukan. Dashboard penghuni menampilkan kamar/tagihan utama, dengan detail kamar dan aktivitas lain dapat dibuka.
   - Pencarian tetap tampil pada daftar admin; ringkasan KPI, filter status, dan pengurutan di daftar admin maupun penghuni tersedia dalam disclosure. Informasi transaksi dan aksi inti tetap tersedia, termasuk filter pembayaran admin.
   - Verifikasi perluasan: 94 tes fitur lulus (764 assertions), tes tata letak pembayaran admin lulus (55 assertions), build Vite, Pint, dan `git diff --check` lulus. Uji gabungan juga mendapati satu assertion lama pada tes notifikasi pembayaran yang mencari class `alert-warning`, sedangkan komponen saat ini memakai `kost-flash-alert is-warning`; perilaku styling peringatan tetap tampil dan assertion tersebut tidak terkait perubahan disclosure.
+- [x] Menyatukan badge status lama dengan gaya status eM-Kost `[Selesai]`
+  - Badge status pembayaran, tagihan, keluhan, laporan, dan verifikasi akun mengganti warna solid Bootstrap dengan pill bertema lembut yang konsisten; label dan makna warna status tetap sama.
+  - Verifikasi: 64 tes fitur terkait lulus (482 assertions), build Vite, Pint, dan `git diff --check` lulus. Satu assertion lama terpisah di `PaymentListLayoutTest` masih mengharapkan `alert-warning` sedangkan feedback memakai `kost-flash-alert is-warning`.
+- [x] Memoles kalender datepicker `[Selesai]`
+  - Kalender tanggal kini memakai header navigasi Navy yang lebih tegas, tombol navigasi kontras, kisi hari yang seimbang, dan fokus keyboard yang terlihat; format tanggal, locale Indonesia, serta batas tanggal tetap dipertahankan.
+  - Verifikasi: `ThemeModeTest`, `BookingTest`, dan `ResidentManagementTest` **40 passed (380 assertions)**; build Vite dan `git diff --check` lulus.
+- [x] Merapikan tombol panah kalender datepicker `[Selesai]`
+  - Tombol navigasi bulan diposisikan tepat di tengah header, memakai bidang solid bertema dan ikon SVG berkontras tinggi; hover, tekan, dan fokus keyboard tetap terlihat.
+  - Verifikasi: `ThemeModeTest` dan `BookingTest` **22 passed (211 assertions)**; build Vite dan `git diff --check` lulus.
+- [x] Mengirim notifikasi laporan bulanan otomatis ke admin `[Selesai]`
+  - Scheduler mengirim notifikasi in-app ke semua admin pada tanggal 1 pukul 08.00 WIB untuk laporan bulan sebelumnya, dengan tautan ke halaman yang menyediakan aksi cetak dan Excel. Key periode mencegah duplikasi; tombol manual Bagikan + notifikasi dihapus. Windows/XAMPP perlu Task Scheduler yang menjalankan `php artisan schedule:run` setiap menit.
+  - Verifikasi: `MonthlyReportNotificationTest` dan `ReportPeriodsAndExcelTest` **8 passed (122 assertions)**; Pint, `schedule:list`, dan `git diff --check` lulus.
+- [x] Merapikan kartu tagihan penghuni dan status pembayaran `[Selesai]`
+  - Aksi bayar hanya tampil untuk tagihan belum dibayar, terlambat, atau ditolak. Pembayaran yang menunggu verifikasi dan tagihan lunas menampilkan panel status yang jelas, bukan tombol bayar yang membingungkan; area aksi disejajarkan responsif.
+  - Verifikasi: `PaymentHistoryTest` dan build Vite lulus; `git diff --check` lulus.
 - [x] Merapikan ringkasan dashboard admin `[Selesai]`
   - Panel ketersediaan kamar mengikuti tinggi kontennya. Rincian status kamar dan pembayaran diratakan menjadi baris ringkas, mengurangi bingkai dan panah berulang tanpa menghapus tautan.
   - Verifikasi: `AdminDashboardTest` **4 passed (61 assertions)**; Pint dan `git diff --check` lulus.
@@ -842,3 +857,39 @@ Progress konfigurasi dan dokumentasi agent: 100%. Progress implementasi eM-Kost:
   - Inisialisasi tema no-flash disatukan pada layout publik, admin, dan penghuni; preferensi OS berlaku sampai pengguna memilih tema, kemudian preferensi disimpan dan disinkronkan lintas tab.
   - Token Bootstrap dan warna teks primer diselaraskan dengan palet dark; badge netral tenant dan header tabel laporan mengikuti warna tema agar tidak menyisakan panel terang atau kontras rendah.
   - Verifikasi: `ThemeModeTest`, `PublicPagesTest`, dan `PaymentHistoryTest` **22 passed (270 assertions)**; build Vite dan `git diff --check` lulus. Uji browser mengonfirmasi tampilan beranda/login/daftar, perubahan preferensi sistem, dan sinkronisasi tab.
+- [x] Mencegah persetujuan booking ganda untuk penghuni aktif `[Selesai]`
+  - Persetujuan booking memeriksa penghuni aktif atau yang sedang dalam masa reaktivasi di dalam transaksi yang mengunci akun; jika kamar sudah ditetapkan, booking berikutnya tetap pending dan ditolak dengan pesan jelas tanpa mengubah status kamar.
+  - Daftar admin menyembunyikan aksi Setujui untuk pemohon yang masih terikat ke kamar; layanan aktivasi booking/manual juga menolak penetapan kamar kedua.
+  - Verifikasi: `BookingReviewTest` dan `ResidentManagementTest` **32 passed (268 assertions)**; Pint dan `git diff --check` lulus.
+- [x] Memodernisasi daftar pengajuan booking calon penghuni `[Selesai]`
+  - Tabel ringkas diganti menjadi kartu booking responsif dengan identitas kamar/gedung, rentang tanggal, badge status bertema, dan tautan detail yang lebih jelas.
+  - Verifikasi: `ProspectiveDashboardTest` **2 passed (20 assertions)**, build Vite, dan `git diff --check` lulus.
+- [x] Memperjelas notifikasi kesalahan konfirmasi pembayaran `[Selesai]`
+  - Pesan validasi pembayaran diterjemahkan ke Bahasa Indonesia; ringkasan error menyebut nama kolom dan menyediakan tautan langsung ke bagian yang perlu diperbaiki. Bukti transfer menjelaskan bahwa file wajib untuk transfer serta format dan batas ukurannya.
+  - Verifikasi: `PaymentConfirmationTest` **8 passed (69 assertions)**; Pint, build Vite, dan `git diff --check` lulus.
+- [x] Mencegah pengajuan berulang untuk kamar yang sama `[Selesai]`
+  - Akun yang sama dibatasi satu pengajuan pending/booking disetujui per kamar meskipun periode berbeda. Status ditolak/dibatalkan boleh mengajukan ulang; halaman form menampilkan status dan tautan ke pengajuan yang sudah ada.
+  - Verifikasi: `BookingTest` dan `BookingReviewTest` **31 passed (181 assertions)**; Pint, build Vite, dan `git diff --check` lulus.
+- [x] Menambahkan pagination pada daftar admin `[Selesai]`
+  - Daftar penghuni aktif dan calon penghuni, pemesanan, pembayaran, tagihan, keluhan, dan notifikasi menampilkan maksimal 10 item per halaman dengan ringkasan jumlah dan tombol navigasi bergaya konsisten. Pencarian/filter/sort tetap mencakup semua item.
+  - Verifikasi: `AdminListsLayoutTest`, `ResidentManagementTest`, `BookingReviewTest`, `InvoiceGenerationTest`, `NotificationTest`, serta tes tampilan utama pembayaran **64 passed (635 assertions)**; build Vite, Pint, dan `git diff --check` lulus.
+- [x] Merapikan kartu tagihan admin `[Selesai]`
+  - Kolom informasi diseimbangkan dan tata letak tablet/ponsel dirapikan agar periode, jatuh tempo, nominal, status, dan aksi mudah dipindai tanpa menyebabkan konten melebar.
+  - Verifikasi: `InvoiceGenerationTest` **9 passed (39 assertions)**, build Vite, dan `git diff --check` lulus.
+- [x] Mengunci alur perubahan status keluhan `[Selesai]`
+  - Alur tetap Diajukan → Diproses → Selesai tanpa lompatan atau perubahan mundur; setiap perubahan mewajibkan catatan admin. Saat mulai diproses, admin menetapkan estimasi 1–365 hari kalender; tanggal target tampil pada detail dan notifikasi penghuni. Keluhan Selesai hanya dapat dilihat.
+  - Verifikasi: `ComplaintTest` **15 passed (113 assertions)**; Pint, build Vite, dan `git diff --check` lulus.
+- [x] Merapikan daftar keluhan admin `[Selesai]`
+  - Ringkasan deskripsi dihapus dari baris daftar; deskripsi lengkap tetap tersedia pada halaman detail keluhan.
+- [x] Menampilkan notifikasi dan merapikan menu calon penghuni di mobile `[Selesai]`
+  - Ikon notifikasi dengan jumlah belum dibaca ditampilkan di header mobile calon penghuni; menu disusun vertikal dalam panel sisi kanan, termasuk tautan Notifikasi.
+  - Verifikasi: `ThemeModeTest` **5 passed (134 assertions)**, Pint, `npm run build`, dan tampilan menu di viewport 390×844.
+- [x] Merapikan dropdown profil mobile untuk calon penghuni, penghuni, dan admin `[Selesai]`
+  - Dropdown profil calon penghuni kini mengikuti scroll panel dan tidak melebar; dropdown penghuni/admin dibatasi oleh lebar serta tinggi viewport. Scroll halaman dikunci saat menu mobile calon penghuni dibuka.
+  - Verifikasi: `ThemeModeTest` **5 passed (134 assertions)**, Pint, `npm run build`, serta browser viewport 390×844 dan 320×720 memastikan tidak ada overflow horizontal dan tautan keluar tetap dapat dijangkau.
+- [x] Memperhalus transisi dan merapikan navigasi mobile/desktop `[Selesai]`
+  - Menu mobile memakai transisi tinggi yang selaras dengan Bootstrap; lebar halaman dipertahankan saat scrollbar dikompensasi. Jarak dan perataan menu desktop dirapikan; dukungan reduced motion tetap dijaga.
+  - Verifikasi: `ThemeModeTest` **5 passed (134 assertions)**, `node --check resources/js/app.js`, build Vite, dan pemeriksaan browser mobile/desktop untuk transisi buka-tutup serta kestabilan lebar.
+- [x] Menyusun navigasi berdasarkan prioritas `[Selesai]`
+  - Menu calon penghuni menampilkan Calon penghuni, Kamar, Notifikasi, dan Hubungi Admin lebih dahulu; tautan Beranda dan Lokasi dikelompokkan di bawah bagian Jelajahi. Sidebar admin dikelompokkan menjadi Prioritas (Dashboard, Pemesanan, Pembayaran), Pengelolaan (Kamar, Penghuni, Tagihan, Keluhan), lalu Laporan & pembaruan. Urutan menu penghuni yang sudah sesuai dipertahankan.
+  - Test memverifikasi urutan navigasi admin dan calon penghuni; `ThemeModeTest` **5 passed (171 assertions)**, `npm run build`, dan `git diff --check` lulus.

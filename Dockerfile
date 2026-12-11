@@ -1,4 +1,4 @@
-# eM-Kost — Laravel 11 / PHP 8.2
+# eM-Kost — Laravel 12 / PHP 8.2
 # Build + jalankan. JANGAN hardcode secret; injeksi env; JANGAN overwrite .env; APP_DEBUG=false; produksi.
 FROM php:8.2-fpm
 

@@ -73,7 +73,7 @@ lists.forEach((list) => {
         }
 
         const nav = document.createElement('nav');
-        nav.setAttribute('aria-label', 'Navigasi daftar kamar');
+        nav.setAttribute('aria-label', `Navigasi daftar ${list.dataset.dynamicListUnit || 'item'}`);
         const pageList = document.createElement('ul');
         pageList.className = 'pagination mb-0';
 

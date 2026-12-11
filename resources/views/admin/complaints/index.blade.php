@@ -121,7 +121,6 @@
                                     <div class="min-w-0">
                                         <a href="{{ route('admin.keluhan.show', $complaint) }}" class="admin-table-name admin-table-link">{{ $complaint->title }}</a>
                                         <div class="admin-table-muted">#{{ $complaint->id }}</div>
-                                        <details class="admin-table-note admin-table-details"><summary>Deskripsi</summary><div>{{ $complaint->description }}</div></details>
                                     </div>
                                 </div>
                             </td>
@@ -133,7 +132,12 @@
                             </td>
                             <td data-label="Kamar">{{ $roomNumber ? 'Kamar '.$roomNumber : '—' }}</td>
                             <td class="admin-table-date" data-label="Tanggal pengajuan">{{ $createdAt ?? '—' }}</td>
-                            <td data-label="Status"><x-admin-status :label="$complaintStatusLabel" :tone="$statusTone" /></td>
+                            <td data-label="Status">
+                                <x-admin-status :label="$complaintStatusLabel" :tone="$statusTone" />
+                                @if ($complaint->estimated_resolution_date)
+                                    <div class="admin-table-muted mt-1">Estimasi selesai {{ $complaint->estimated_resolution_date->format('d/m/Y') }}</div>
+                                @endif
+                            </td>
                             <td data-label="Penanganan terakhir">
                                 <div class="admin-table-name">{{ $handledBy ?? 'Belum ada' }}</div>
                                 <div class="admin-table-muted">{{ $handledAt ?? '—' }}</div>
@@ -157,6 +161,7 @@
                 </tbody>
             </table>
         </div>
+        <div class="rooms-pagination-bar admin-list-pagination" data-dynamic-list-pagination></div>
     </div>
 @endif
 @endsection

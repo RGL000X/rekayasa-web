@@ -51,7 +51,29 @@ class PaymentController extends Controller
             'proof' => [Rule::requiredIf($method === Payment::METHOD_TRANSFER), 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ];
 
-        $validated = $request->validate($rules);
+        $validated = $request->validate($rules, [
+            'method.required' => 'Pilih metode pembayaran yang digunakan.',
+            'method.in' => 'Pilih metode pembayaran transfer atau tunai.',
+            'amount.required' => 'Isi nominal pembayaran.',
+            'amount.numeric' => 'Nominal pembayaran harus berupa angka.',
+            'amount.min' => 'Nominal pembayaran harus lebih dari Rp 0.',
+            'paid_at.required' => 'Isi tanggal pembayaran.',
+            'paid_at.date' => 'Tanggal pembayaran tidak valid.',
+            'paid_at.before_or_equal' => 'Tanggal pembayaran tidak boleh melewati hari ini.',
+            'sender_name.required' => 'Isi nama yang tercantum sebagai pengirim transfer.',
+            'sender_name.string' => 'Nama pengirim harus berupa teks.',
+            'sender_name.max' => 'Nama pengirim tidak boleh lebih dari 255 karakter.',
+            'proof.required' => 'Unggah bukti transfer. File ini wajib untuk pembayaran melalui transfer.',
+            'proof.file' => 'Bukti transfer harus berupa file yang valid.',
+            'proof.mimes' => 'Format bukti transfer harus JPG, PNG, atau PDF.',
+            'proof.max' => 'Ukuran bukti transfer maksimal 5 MB.',
+        ], [
+            'method' => 'metode pembayaran',
+            'amount' => 'nominal pembayaran',
+            'paid_at' => 'tanggal pembayaran',
+            'sender_name' => 'nama pengirim',
+            'proof' => 'bukti transfer',
+        ]);
 
         $proofPath = null;
         if ($request->hasFile('proof')) {

@@ -40,6 +40,8 @@ Dokumen desain ini merangkum wireframe dalam **Wireframe eM-Kost.pdf** dan spesi
 - Form data calon penghuni dan tanggal mulai sewa.
 - Panel ringkasan kamar, biaya dan persetujuan pemilik.
 - CTA Ajukan Pemesanan dan Batal; pengajuan berstatus menunggu persetujuan.
+- Satu akun hanya dapat memiliki satu kamar aktif; daftar admin menonaktifkan persetujuan booking lain sampai masa tinggal berakhir, dan server memvalidasi aturan ini secara transaksional.
+- Akun yang sama tidak dapat mengajukan kamar yang sama lagi selama ada booking berstatus pending atau disetujui, sekalipun periode berbeda. Pengajuan yang ditolak/dibatalkan tidak menghalangi percobaan ulang. Form menampilkan tautan ke pengajuan yang masih aktif.
 
 ### 3.6 Dashboard penghuni
 - Navbar akun dan menu: Dashboard, Pembayaran, Riwayat transaksi, Keluhan, Notifikasi.
@@ -51,7 +53,8 @@ Dokumen desain ini merangkum wireframe dalam **Wireframe eM-Kost.pdf** dan spesi
 ### 3.7 Keluhan penghuni
 - Form keluhan: kamar (terisi otomatis), judul, deskripsi.
 - Tabel keluhan: ID, tanggal, isi, status, penanganan terakhir.
-- Status alur: Diajukan → Diproses → Selesai.
+- Status alur ketat: Diajukan → Diproses → Selesai; tidak boleh melompati tahap, kembali ke status sebelumnya, atau mengubah keluhan Selesai.
+- Admin wajib mengisi catatan untuk setiap perubahan status. Saat mengubah Diajukan menjadi Diproses, admin mengisi estimasi penyelesaian 1–365 hari kalender; sistem menyimpan dan menampilkan tanggal target kepada admin dan penghuni.
 
 ### 3.8 Pembayaran
 - Detail invoice, periode, tanggal terbit, jatuh tempo, rincian sewa dan air.

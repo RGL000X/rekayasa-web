@@ -59,7 +59,8 @@
         </a>
     </div>
 @else
-    <div class="kost-notification-page-list">
+    <div data-dynamic-list data-dynamic-list-unit="notifikasi">
+    <div class="kost-notification-page-list" data-dynamic-list-items>
         @foreach ($notifications as $notification)
             @php
                 $data = $notification->data ?? [];
@@ -79,7 +80,8 @@
                     default => 'bi-bell-fill',
                 };
             @endphp
-            <form action="{{ route('notifications.open', $notification->id) }}" method="POST" class="kost-notification-page-item">
+            <form action="{{ route('notifications.open', $notification->id) }}" method="POST" class="kost-notification-page-item"
+                data-dynamic-item data-id="{{ $notification->id }}" data-created-at="{{ $notification->created_at?->getTimestamp() ?? 0 }}">
                 @csrf
                 <button type="submit"
                     class="kost-notification-page-button {{ $isUnread ? 'is-unread' : '' }}"
@@ -104,6 +106,8 @@
                 </button>
             </form>
         @endforeach
+    </div>
+    <div class="rooms-pagination-bar admin-list-pagination" data-dynamic-list-pagination></div>
     </div>
 @endif
 </section>

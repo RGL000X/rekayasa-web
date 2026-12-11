@@ -143,8 +143,21 @@ class PaymentConfirmationTest extends TestCase
         $this->actingAs($this->tenant);
 
         // transfer tanpa bukti + tanpa nama pengirim
-        $this->post(route('tenant.payments.store', $this->invoice), ['method' => 'transfer', 'amount' => 1000000, 'paid_at' => '2026-12-01'])
-            ->assertSessionHasErrors(['proof', 'sender_name']);
+        $formUrl = route('tenant.payments.create', $this->invoice);
+        $this->from($formUrl)
+            ->post(route('tenant.payments.store', $this->invoice), ['method' => 'transfer', 'amount' => 1000000, 'paid_at' => '2026-12-01'])
+            ->assertRedirect($formUrl)
+            ->assertSessionHasErrors([
+                'proof' => 'Unggah bukti transfer. File ini wajib untuk pembayaran melalui transfer.',
+                'sender_name' => 'Isi nama yang tercantum sebagai pengirim transfer.',
+            ]);
+
+        $this->get($formUrl)
+            ->assertOk()
+            ->assertSee('Periksa kembali data pembayaran')
+            ->assertSee('Bukti transfer:', false)
+            ->assertSee('Unggah bukti transfer. File ini wajib untuk pembayaran melalui transfer.')
+            ->assertSee('href="#proof"', false);
 
         // nominal (invalid; tidak membuat pembayaran)
         $this->post(route('tenant.payments.store', $this->invoice), ['method' => 'cash', 'amount' => 0, 'paid_at' => '2026-12-01'])->assertSessionHasErrors('amount');

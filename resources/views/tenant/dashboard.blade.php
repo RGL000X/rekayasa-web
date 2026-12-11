@@ -4,21 +4,21 @@
 
 @php
     $invoiceStatusBadges = [
-        'lunas' => 'text-bg-success',
-        'menunggu_verifikasi' => 'text-bg-info',
-        'ditolak' => 'text-bg-danger',
-        'terlambat' => 'text-bg-danger',
-        'belum_dibayar' => 'text-bg-warning',
+        'lunas' => 'kost-status-badge-success',
+        'menunggu_verifikasi' => 'kost-status-badge-info',
+        'ditolak' => 'kost-status-badge-danger',
+        'terlambat' => 'kost-status-badge-danger',
+        'belum_dibayar' => 'kost-status-badge-warning',
     ];
     $paymentStatusBadges = [
-        \App\Models\Payment::STATUS_ACCEPTED => 'text-bg-success',
-        \App\Models\Payment::STATUS_PENDING => 'text-bg-warning',
-        \App\Models\Payment::STATUS_REJECTED => 'text-bg-danger',
+        \App\Models\Payment::STATUS_ACCEPTED => 'kost-status-badge-success',
+        \App\Models\Payment::STATUS_PENDING => 'kost-status-badge-warning',
+        \App\Models\Payment::STATUS_REJECTED => 'kost-status-badge-danger',
     ];
     $complaintStatusBadges = [
-        \App\Models\Complaint::STATUS_SUBMITTED => 'text-bg-warning',
-        \App\Models\Complaint::STATUS_PROCESSING => 'text-bg-info',
-        \App\Models\Complaint::STATUS_RESOLVED => 'text-bg-success',
+        \App\Models\Complaint::STATUS_SUBMITTED => 'kost-status-badge-warning',
+        \App\Models\Complaint::STATUS_PROCESSING => 'kost-status-badge-info',
+        \App\Models\Complaint::STATUS_RESOLVED => 'kost-status-badge-success',
     ];
 @endphp
 
@@ -129,7 +129,7 @@
                                 <span>Tagihan aktif</span>
                                 <strong>Rp {{ number_format((float) $activeInvoice->total_amount, 0, ',', '.') }}</strong>
                             </div>
-                            <span class="badge {{ $invoiceStatusBadges[$invoiceStatus] ?? 'text-bg-secondary' }} tenant-dashboard-invoice-status">
+                            <span class="kost-status-badge {{ $invoiceStatusBadges[$invoiceStatus] ?? 'kost-status-badge-neutral' }} tenant-dashboard-invoice-status">
                                 {{ \App\Support\StatusLabels::paymentFlow($invoiceStatus) }}
                             </span>
                         </div>
@@ -196,7 +196,7 @@
                                             <td>{{ \App\Support\StatusLabels::paymentMethod($payment->method) }}</td>
                                             <td class="text-end"><strong>Rp {{ number_format((float) $payment->amount, 0, ',', '.') }}</strong></td>
                                             <td>
-                                                <span class="badge {{ $paymentStatusBadges[$payment->status] ?? 'text-bg-secondary' }}">
+                                                <span class="kost-status-badge {{ $paymentStatusBadges[$payment->status] ?? 'kost-status-badge-neutral' }}">
                                                     {{ \App\Support\StatusLabels::payment($payment->status) }}
                                                 </span>
                                             </td>
@@ -231,7 +231,7 @@
                                 @foreach ($complaints as $complaint)
                                     <li>
                                         <a href="{{ route('tenant.keluhan.show', $complaint) }}">{{ $complaint->title }}</a>
-                                        <span class="badge {{ $complaintStatusBadges[$complaint->status] ?? 'text-bg-secondary' }}">
+                                        <span class="kost-status-badge {{ $complaintStatusBadges[$complaint->status] ?? 'kost-status-badge-neutral' }}">
                                             {{ \App\Support\StatusLabels::complaint($complaint->status) }}
                                         </span>
                                     </li>

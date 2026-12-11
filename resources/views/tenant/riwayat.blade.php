@@ -39,9 +39,9 @@
         ],
     ];
     $statusClasses = [
-        \App\Models\Payment::STATUS_ACCEPTED => 'text-bg-success',
-        \App\Models\Payment::STATUS_REJECTED => 'text-bg-danger',
-        \App\Models\Payment::STATUS_PENDING => 'text-bg-warning',
+        \App\Models\Payment::STATUS_ACCEPTED => 'kost-status-badge-success',
+        \App\Models\Payment::STATUS_REJECTED => 'kost-status-badge-danger',
+        \App\Models\Payment::STATUS_PENDING => 'kost-status-badge-warning',
     ];
 @endphp
 
@@ -158,7 +158,7 @@
                                 </td>
                                 <td data-label="Status">
                                     <div class="tenant-history-status-cell">
-                                        <span class="badge {{ $statusClasses[$payment->status] ?? 'text-bg-secondary' }} tenant-history-status">
+                                        <span class="kost-status-badge {{ $statusClasses[$payment->status] ?? 'kost-status-badge-neutral' }} tenant-history-status">
                                             {{ \App\Support\StatusLabels::payment($payment->status) }}
                                         </span>
                                         @if ($payment->status === \App\Models\Payment::STATUS_REJECTED && $payment->rejection_reason)

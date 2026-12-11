@@ -14,6 +14,19 @@ import './report-print';
 let pendingConfirmForm = null;
 
 document.addEventListener('DOMContentLoaded', () => {
+    const publicNavbarMenu = document.getElementById('navbarMain');
+
+    if (publicNavbarMenu instanceof HTMLElement) {
+        publicNavbarMenu.addEventListener('show.bs.collapse', () => {
+            const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+            document.body.style.setProperty('--kost-navbar-scrollbar-compensation', `${scrollbarWidth}px`);
+        });
+
+        publicNavbarMenu.addEventListener('hidden.bs.collapse', () => {
+            document.body.style.removeProperty('--kost-navbar-scrollbar-compensation');
+        });
+    }
+
     const roomAddedModal = document.getElementById('roomAddedModal');
 
     if (roomAddedModal instanceof HTMLElement) {

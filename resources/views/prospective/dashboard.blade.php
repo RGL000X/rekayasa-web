@@ -3,7 +3,12 @@
 @section('title', 'Dashboard Calon penghuni')
 
 @php
-    $classes = ['pending'=>'text-bg-warning','approved'=>'text-bg-success','rejected'=>'text-bg-danger','cancelled'=>'text-bg-secondary'];
+    $classes = [
+        'pending' => 'admin-status-warning',
+        'approved' => 'admin-status-success',
+        'rejected' => 'admin-status-danger',
+        'cancelled' => 'admin-status-neutral',
+    ];
     $prospectiveStats = [
         ['label' => 'Kamar tersedia', 'value' => $availableRoomCount, 'icon' => 'door-open', 'tone' => 'primary'],
         ['label' => 'Menunggu persetujuan', 'value' => $pendingCount, 'icon' => 'hourglass-split', 'tone' => 'warning'],
@@ -62,22 +67,38 @@
         <a href="{{ route('kamar.index') }}" class="btn btn-primary btn-sm mt-2">Jelajahi kamar</a>
     </div>
 @else
-    <div class="table-responsive">
-        <table class="table table-striped table-hover align-middle">
-            <thead><tr><th>#</th><th>Kamar</th><th>Mulai</th><th>Selesai</th><th>Status</th><th></th></tr></thead>
-            <tbody>
-                @foreach ($bookings as $booking)
-                    <tr>
-                        <td>{{ $booking->id }}</td>
-                        <td>{{ $booking->room?->number }}<br><span class="small text-muted">{{ $booking->room?->building?->name }}</span></td>
-                        <td>{{ $booking->start_date->format('d/m/Y') }}</td>
-                        <td>{{ $booking->end_date?->format('d/m/Y') ?? '—' }}</td>
-                        <td><span class="badge {{ $classes[$booking->status] ?? 'text-bg-secondary' }}">{{ \App\Support\StatusLabels::booking($booking->status) }}</span></td>
-                        <td><a href="{{ route('booking.show', $booking) }}" class="btn btn-sm btn-outline-secondary">Detail</a></td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
+    <div class="prospective-booking-list" role="list" aria-label="Daftar pengajuan booking">
+        @foreach ($bookings as $booking)
+            <article class="prospective-booking-item" role="listitem">
+                <div class="prospective-booking-room">
+                    <span class="prospective-booking-room-icon" aria-hidden="true"><i class="bi bi-door-closed"></i></span>
+                    <div class="prospective-booking-room-copy">
+                        <span class="prospective-booking-label">Kamar</span>
+                        <h3>{{ $booking->room?->number ?? 'Kamar tidak tersedia' }}</h3>
+                        <p><i class="bi bi-buildings" aria-hidden="true"></i> {{ $booking->room?->building?->name ?? 'Gedung tidak tersedia' }}</p>
+                    </div>
+                </div>
+                <dl class="prospective-booking-period">
+                    <div>
+                        <dt>Mulai</dt>
+                        <dd>{{ $booking->start_date->format('d/m/Y') }}</dd>
+                    </div>
+                    <span class="bi bi-arrow-right" aria-hidden="true"></span>
+                    <div>
+                        <dt>Selesai</dt>
+                        <dd>{{ $booking->end_date?->format('d/m/Y') ?? 'Belum ditentukan' }}</dd>
+                    </div>
+                </dl>
+                <div class="prospective-booking-action">
+                    <span class="admin-status-badge {{ $classes[$booking->status] ?? 'admin-status-neutral' }}">
+                        {{ \App\Support\StatusLabels::booking($booking->status) }}
+                    </span>
+                    <a href="{{ route('booking.show', $booking) }}" class="btn btn-outline-primary btn-sm">
+                        Lihat detail <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </article>
+        @endforeach
     </div>
 @endif
 </section>

@@ -8,6 +8,7 @@ use App\Models\Resident;
 use App\Models\Room;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ComplaintService
 {
@@ -43,9 +44,9 @@ class ComplaintService
     }
 
     /** Admin memperbarui status + catatan penanganan; transisi Diajukan→Diproses→Selesai; event dicatat. */
-    public function updateStatus(Complaint $complaint, User $admin, string $status, ?string $note = null): Complaint
+    public function updateStatus(Complaint $complaint, User $admin, string $status, string $note, ?int $estimatedDays = null): Complaint
     {
-        return DB::transaction(function () use ($complaint, $admin, $status, $note) {
+        return DB::transaction(function () use ($complaint, $admin, $status, $note, $estimatedDays) {
             /** @var Complaint $complaint */
             $complaint = Complaint::query()->whereKey($complaint->id)->lockForUpdate()->firstOrFail();
 
@@ -54,19 +55,42 @@ class ComplaintService
             // Transisi status diizinkan Diajukan → Diproses → Selesai (tidak boleh melewati/mundur; sama→sama ditolak).
             abort_unless(in_array($status, Complaint::TRANSITIONS[$from] ?? [], true), 422, "Transisi keluhan {$from} → {$status} tidak diizinkan.");
 
-            $complaint->forceFill([
+            if (trim($note) === '') {
+                throw ValidationException::withMessages([
+                    'handling_note' => 'Catatan wajib diisi setiap kali status keluhan diubah.',
+                ]);
+            }
+
+            if ($status === Complaint::STATUS_PROCESSING && ($estimatedDays === null || $estimatedDays < 1 || $estimatedDays > 365)) {
+                throw ValidationException::withMessages([
+                    'estimated_days' => 'Isi estimasi penyelesaian antara 1 sampai 365 hari kalender.',
+                ]);
+            }
+
+            $attributes = [
                 'status' => $status,
-                'handling_note' => $note ?? $complaint->handling_note,
+                'handling_note' => $note,
                 'handled_by' => $admin->id,
                 'handled_at' => now(),
-            ])->save();
+            ];
+
+            if ($status === Complaint::STATUS_PROCESSING) {
+                $attributes['estimated_resolution_date'] = today()->addDays($estimatedDays)->toDateString();
+            }
+
+            $complaint->forceFill($attributes)->save();
 
             $this->record($complaint, $admin, $from, $status, $note);
 
             // Notifikasi in-app (G.2): perubahan status keluhan ke penghuni.
             if ($owner = User::find($complaint->user_id)) {
+                $message = "Keluhan #{$complaint->id} kini ".\App\Support\StatusLabels::complaint($status).'.';
+                if ($status === Complaint::STATUS_PROCESSING) {
+                    $message .= ' Estimasi penyelesaian: '.$complaint->estimated_resolution_date->format('d/m/Y').'.';
+                }
+
                 $this->notifications->send($owner, 'complaint_status', 'Update keluhan',
-                    "Keluhan #{$complaint->id} kini {$status}.", route('tenant.keluhan.show', $complaint), 'complaint_status:complaint:'.$complaint->id.':'.$status);
+                    $message, route('tenant.keluhan.show', $complaint), 'complaint_status:complaint:'.$complaint->id.':'.$status);
             }
 
             return $complaint->fresh();
@@ -79,6 +103,8 @@ class ComplaintService
         return DB::transaction(function () use ($complaint, $admin, $note) {
             /** @var Complaint $complaint */
             $complaint = Complaint::query()->whereKey($complaint->id)->lockForUpdate()->firstOrFail();
+
+            abort_unless($complaint->status !== Complaint::STATUS_RESOLVED, 422, 'Keluhan selesai hanya dapat dilihat.');
 
             $complaint->forceFill(['handling_note' => $note, 'handled_by' => $admin->id, 'handled_at' => now()])->save();
 

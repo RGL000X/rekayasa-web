@@ -5,9 +5,9 @@
 
 @php
     $statusClasses = [
-        \App\Models\Complaint::STATUS_SUBMITTED => 'text-bg-warning',
-        \App\Models\Complaint::STATUS_PROCESSING => 'text-bg-info',
-        \App\Models\Complaint::STATUS_RESOLVED => 'text-bg-success',
+        \App\Models\Complaint::STATUS_SUBMITTED => 'kost-status-badge-warning',
+        \App\Models\Complaint::STATUS_PROCESSING => 'kost-status-badge-info',
+        \App\Models\Complaint::STATUS_RESOLVED => 'kost-status-badge-success',
     ];
     $complaintStats = [
         [
@@ -117,7 +117,7 @@
                                         <i class="bi bi-calendar3" aria-hidden="true"></i>{{ $complaint->created_at->format('d/m/Y') }}
                                     </time>
                                 </div>
-                                <span class="badge {{ $statusClasses[$complaint->status] ?? 'text-bg-secondary' }} complaint-list-status">
+                                <span class="kost-status-badge {{ $statusClasses[$complaint->status] ?? 'kost-status-badge-neutral' }} complaint-list-status">
                                     {{ \App\Support\StatusLabels::complaint($complaint->status) }}
                                 </span>
                             </header>
@@ -126,6 +126,9 @@
                                 <p class="complaint-list-description">{{ \Illuminate\Support\Str::limit($complaint->description, 150) }}</p>
                                 <div class="complaint-list-details">
                                     <span><i class="bi bi-door-open" aria-hidden="true"></i> Kamar {{ $complaint->room?->number ?? '—' }}</span>
+                                    @if ($complaint->estimated_resolution_date)
+                                        <span><i class="bi bi-calendar-check" aria-hidden="true"></i> Estimasi {{ $complaint->estimated_resolution_date->format('d/m/Y') }}</span>
+                                    @endif
                                     @if ($complaint->photo_path)
                                         <span><i class="bi bi-image" aria-hidden="true"></i> Foto dilampirkan</span>
                                     @endif

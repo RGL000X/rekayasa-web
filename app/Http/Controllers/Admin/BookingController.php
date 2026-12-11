@@ -31,7 +31,7 @@ class BookingController extends Controller
     {
         $this->authorize('viewAny', Booking::class);
 
-        $bookings = Booking::query()->with(['room.building', 'user', 'reviewedBy'])->latest()->get();
+        $bookings = Booking::query()->with(['room.building', 'user.residents.room', 'reviewedBy'])->latest()->get();
 
         return view('admin.bookings.index', [
             'bookings' => $bookings,
@@ -74,6 +74,16 @@ class BookingController extends Controller
                 throw ValidationException::withMessages([
                     'user' => $message,
                 ]);
+            }
+
+            if ($currentResident = $this->residents->currentResidencyFor($user)) {
+                $roomLabel = $currentResident->room?->number
+                    ? 'Kamar '.$currentResident->room->number
+                    : 'kamar yang sudah ditetapkan';
+                $message = $user->name.' masih terikat dengan '.$roomLabel.'. Akhiri masa tinggal tersebut sebelum menyetujui pemesanan lain.';
+                $request->session()->flash('invalid', $message);
+
+                throw ValidationException::withMessages(['user' => $message]);
             }
 
             $wasProspective = $user->isProspective();

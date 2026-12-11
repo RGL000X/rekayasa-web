@@ -45,11 +45,24 @@ class ComplaintController extends Controller
 
         $validated = $request->validate([
             'status' => ['required', Rule::in([Complaint::STATUS_SUBMITTED, Complaint::STATUS_PROCESSING, Complaint::STATUS_RESOLVED])],
-            'handling_note' => ['nullable', 'string', 'max:2000'],
+            'handling_note' => ['required', 'string', 'max:2000'],
+            'estimated_days' => ['required_if:status,'.Complaint::STATUS_PROCESSING, 'nullable', 'integer', 'min:1', 'max:365'],
+        ], [
+            'handling_note.required' => 'Catatan wajib diisi setiap kali status keluhan diubah.',
+            'estimated_days.required_if' => 'Isi estimasi penyelesaian dalam hari kalender saat mulai memproses keluhan.',
+            'estimated_days.integer' => 'Estimasi penyelesaian harus berupa jumlah hari.',
+            'estimated_days.min' => 'Estimasi penyelesaian minimal 1 hari.',
+            'estimated_days.max' => 'Estimasi penyelesaian maksimal 365 hari.',
         ]);
 
-        $this->complaints->updateStatus($complaint, $request->user(), $validated['status'], $validated['handling_note'] ?? null);
+        $updated = $this->complaints->updateStatus(
+            $complaint,
+            $request->user(),
+            $validated['status'],
+            $validated['handling_note'],
+            isset($validated['estimated_days']) ? (int) $validated['estimated_days'] : null,
+        );
 
-        return redirect()->route('admin.keluhan.index')->with('status', 'Keluhan diperbarui.');
+        return redirect()->route('admin.keluhan.show', $updated)->with('status', 'Keluhan diperbarui.');
     }
 }

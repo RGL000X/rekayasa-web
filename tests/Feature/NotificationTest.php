@@ -221,7 +221,8 @@ class NotificationTest extends TestCase
         $this->get(route('notifications.index'))->assertRedirect(route('login'));
 
         $this->actingAs($this->tenant)->get(route('notifications.index'))->assertOk()
-            ->assertSee('Judul X')->assertDontSee('Judul Lain');
+            ->assertSee('Judul X')->assertDontSee('Judul Lain')
+            ->assertSee('data-dynamic-list-pagination', false);
 
         $notification = DatabaseNotification::where('notifiable_id', $this->tenant->id)->firstOrFail();
         $this->assertNull($notification->read_at);

@@ -46,6 +46,12 @@
                     <dt><i class="bi bi-flag" aria-hidden="true"></i> Status</dt>
                     <dd><span class="admin-status-badge {{ $statusClass }}">{{ \App\Support\StatusLabels::complaint($complaint->status) }}</span></dd>
                 </div>
+                @if ($complaint->estimated_resolution_date)
+                    <div class="booking-detail-item">
+                        <dt><i class="bi bi-calendar-check" aria-hidden="true"></i> Estimasi penyelesaian</dt>
+                        <dd>{{ $complaint->estimated_resolution_date->format('d/m/Y') }}</dd>
+                    </div>
+                @endif
             </dl>
             <div class="complaint-description">
                 <h3>{{ $complaint->title }}</h3>

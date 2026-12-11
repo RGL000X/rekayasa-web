@@ -5,11 +5,31 @@ namespace App\Services;
 use App\Models\Booking;
 use App\Models\Resident;
 use App\Models\Room;
+use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Validation\ValidationException;
 
 class BookingService
 {
+    public function activeApplicationFor(User $user, Room $room): ?Booking
+    {
+        return Booking::query()
+            ->where('user_id', $user->id)
+            ->where('room_id', $room->id)
+            ->whereIn('status', [Booking::STATUS_PENDING, Booking::STATUS_APPROVED])
+            ->latest('created_at')
+            ->first();
+    }
+
+    public function assertNoDuplicateApplication(User $user, Room $room): void
+    {
+        if ($this->activeApplicationFor($user, $room)) {
+            throw ValidationException::withMessages([
+                'room' => 'Anda sudah memiliki pengajuan pending atau booking disetujui untuk kamar ini. Periode yang berbeda tidak dapat diajukan sebagai booking kedua.',
+            ]);
+        }
+    }
+
     /**
      * Pastikan kamar tidak bentrok pada interval [start, end).
      *

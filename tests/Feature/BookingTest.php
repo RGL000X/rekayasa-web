@@ -76,6 +76,93 @@ class BookingTest extends TestCase
     }
 
     /** @test */
+    public function same_applicant_cannot_submit_same_room_for_a_different_period_while_booking_is_pending(): void
+    {
+        $existing = Booking::factory()->create([
+            'user_id' => $this->prospective->id,
+            'room_id' => $this->room->id,
+            'status' => Booking::STATUS_PENDING,
+            'start_date' => now()->addDay()->format('Y-m-d'),
+            'end_date' => now()->addMonth()->format('Y-m-d'),
+        ]);
+
+        $this->actingAs($this->prospective)
+            ->post(route('booking.store', $this->room), [
+                'start_date' => now()->addMonths(3)->format('Y-m-d'),
+            ])
+            ->assertSessionHasErrors([
+                'room' => 'Anda sudah memiliki pengajuan pending atau booking disetujui untuk kamar ini. Periode yang berbeda tidak dapat diajukan sebagai booking kedua.',
+            ]);
+
+        $this->assertDatabaseCount('bookings', 1);
+        $this->assertSame(Booking::STATUS_PENDING, $existing->fresh()->status);
+    }
+
+    /** @test */
+    public function same_applicant_cannot_resubmit_room_with_approved_booking_for_a_different_period(): void
+    {
+        Booking::factory()->create([
+            'user_id' => $this->prospective->id,
+            'room_id' => $this->room->id,
+            'status' => Booking::STATUS_APPROVED,
+            'start_date' => now()->addDay()->format('Y-m-d'),
+            'end_date' => now()->addMonth()->format('Y-m-d'),
+        ]);
+
+        $this->actingAs($this->prospective)
+            ->post(route('booking.store', $this->room), [
+                'start_date' => now()->addMonths(3)->format('Y-m-d'),
+            ])
+            ->assertSessionHasErrors('room');
+
+        $this->assertDatabaseCount('bookings', 1);
+    }
+
+    /** @test */
+    public function rejected_or_cancelled_application_does_not_prevent_applicant_from_trying_again(): void
+    {
+        foreach ([Booking::STATUS_REJECTED, Booking::STATUS_CANCELLED] as $status) {
+            Booking::factory()->create([
+                'user_id' => $this->prospective->id,
+                'room_id' => $this->room->id,
+                'status' => $status,
+                'start_date' => now()->addDay()->format('Y-m-d'),
+                'end_date' => now()->addMonth()->format('Y-m-d'),
+            ]);
+        }
+
+        $this->actingAs($this->prospective)
+            ->post(route('booking.store', $this->room), [
+                'start_date' => now()->addMonths(3)->format('Y-m-d'),
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(1, Booking::where('user_id', $this->prospective->id)
+            ->where('room_id', $this->room->id)
+            ->where('status', Booking::STATUS_PENDING)
+            ->count());
+    }
+
+    /** @test */
+    public function booking_form_explains_existing_same_room_request_instead_of_showing_another_form(): void
+    {
+        $existing = Booking::factory()->create([
+            'user_id' => $this->prospective->id,
+            'room_id' => $this->room->id,
+            'status' => Booking::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($this->prospective)
+            ->get(route('booking.create', $this->room))
+            ->assertOk()
+            ->assertSee('booking-existing-request', false)
+            ->assertSee('Anda sudah mengajukan kamar ini')
+            ->assertSee('Memilih periode yang berbeda tidak membuat pengajuan kedua.')
+            ->assertSee(route('booking.show', $existing), false)
+            ->assertDontSee(route('booking.store', $this->room), false);
+    }
+
+    /** @test */
     public function booking_validates_dates(): void
     {
         $this->actingAs($this->prospective);

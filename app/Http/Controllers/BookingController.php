@@ -25,8 +25,13 @@ class BookingController extends Controller
         $this->authorize('create', Booking::class);
 
         $room->load('building');
+        $existingBooking = $this->bookings->activeApplicationFor(auth()->user(), $room);
 
-        return view('booking.create', ['room' => $room, 'user' => auth()->user()]);
+        return view('booking.create', [
+            'room' => $room,
+            'user' => auth()->user(),
+            'existingBooking' => $existingBooking,
+        ]);
     }
 
     /** Simpan pengajuan booking; status pending; transaksional; cek bentrok [start,end). */
@@ -55,6 +60,7 @@ class BookingController extends Controller
             /** @var Room $lockedRoom */
             $lockedRoom = Room::query()->whereKey($room->id)->lockForUpdate()->firstOrFail();
 
+            $this->bookings->assertNoDuplicateApplication($request->user(), $lockedRoom);
             $this->bookings->assertBookable($lockedRoom, $start, $end);
 
             return Booking::create([

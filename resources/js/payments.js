@@ -7,9 +7,12 @@ if (root instanceof HTMLElement) {
     const statusFilters = root.querySelector('[data-payment-status-filters]');
     const resultCount = root.querySelector('[data-payment-result-count]');
     const noMatch = root.querySelector('[data-payment-no-match]');
+    const pagination = root.querySelector('[data-payment-pagination]');
     const resetButtons = root.querySelectorAll('[data-payment-reset]');
 
     let activeStatus = '';
+    let currentPage = 1;
+    const pageSize = 10;
 
     const items = () => Array.from(root.querySelectorAll('[data-payment-item]'));
 
@@ -36,16 +39,89 @@ if (root instanceof HTMLElement) {
         items().sort(sorter).forEach((item) => list.appendChild(item));
     };
 
+    const renderPagination = (matchedItems) => {
+        if (!(pagination instanceof HTMLElement)) {
+            return;
+        }
+
+        pagination.replaceChildren();
+
+        const firstItem = matchedItems.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+        const lastItem = Math.min(currentPage * pageSize, matchedItems.length);
+        const summary = document.createElement('p');
+        summary.className = 'small text-muted mb-0';
+        summary.setAttribute('role', 'status');
+        summary.textContent = `Menampilkan ${firstItem}-${lastItem} dari ${matchedItems.length} pembayaran`;
+        pagination.appendChild(summary);
+
+        const pageCount = Math.ceil(matchedItems.length / pageSize);
+        if (pageCount <= 1) {
+            return;
+        }
+
+        const nav = document.createElement('nav');
+        nav.setAttribute('aria-label', 'Navigasi daftar pembayaran');
+        const pageList = document.createElement('ul');
+        pageList.className = 'pagination mb-0';
+
+        const addPageButton = (page, label, icon, disabled = false) => {
+            const item = document.createElement('li');
+            item.className = `page-item${page === currentPage ? ' active' : ''}${disabled ? ' disabled' : ''}`;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'page-link';
+            button.disabled = disabled;
+            button.setAttribute('aria-label', label);
+
+            if (page === currentPage) {
+                button.setAttribute('aria-current', 'page');
+            }
+
+            if (icon) {
+                const iconElement = document.createElement('i');
+                iconElement.className = `bi ${icon}`;
+                iconElement.setAttribute('aria-hidden', 'true');
+                button.appendChild(iconElement);
+            } else {
+                button.textContent = String(page);
+            }
+
+            button.addEventListener('click', () => {
+                currentPage = page;
+                filter();
+            });
+            item.appendChild(button);
+            pageList.appendChild(item);
+        };
+
+        addPageButton(currentPage - 1, 'Halaman sebelumnya', 'bi-chevron-left', currentPage === 1);
+        for (let page = 1; page <= pageCount; page += 1) {
+            addPageButton(page, `Halaman ${page}`, '');
+        }
+        addPageButton(currentPage + 1, 'Halaman berikutnya', 'bi-chevron-right', currentPage === pageCount);
+
+        nav.appendChild(pageList);
+        pagination.appendChild(nav);
+    };
+
     const filter = () => {
         const query = searchInput instanceof HTMLInputElement ? searchInput.value.trim().toLowerCase() : '';
         const current = items();
-        let visible = 0;
-
-        current.forEach((item) => {
+        const matchedItems = current.filter((item) => {
             const haystack = (item.dataset.search || '').toLowerCase();
             const matchesQuery = query === '' || haystack.includes(query);
             const matchesStatus = activeStatus === '' || item.dataset.status === activeStatus;
-            const show = matchesQuery && matchesStatus;
+
+            return matchesQuery && matchesStatus;
+        });
+        const pageCount = Math.max(1, Math.ceil(matchedItems.length / pageSize));
+        currentPage = Math.min(currentPage, pageCount);
+        const firstIndex = (currentPage - 1) * pageSize;
+        const pageItems = new Set(matchedItems.slice(firstIndex, firstIndex + pageSize));
+        let visible = 0;
+
+        current.forEach((item) => {
+            const show = pageItems.has(item);
 
             item.hidden = !show;
             if (show) {
@@ -54,12 +130,14 @@ if (root instanceof HTMLElement) {
         });
 
         if (resultCount instanceof HTMLElement) {
-            resultCount.textContent = `${visible} dari ${current.length} pembayaran`;
+            resultCount.textContent = `${matchedItems.length} pembayaran`;
         }
 
         if (noMatch instanceof HTMLElement) {
-            noMatch.classList.toggle('d-none', visible > 0);
+            noMatch.classList.toggle('d-none', matchedItems.length > 0);
         }
+
+        renderPagination(matchedItems);
 
         // Reset buttons: tampilkan bila ada filter aktif.
         const hasActiveFilter = query !== '' || activeStatus !== '' || (sortSelect instanceof HTMLSelectElement && sortSelect.value !== 'newest');
@@ -83,6 +161,7 @@ if (root instanceof HTMLElement) {
             sortSelect.value = 'newest';
         }
         activeStatus = '';
+        currentPage = 1;
         setActiveStatusButton('');
         apply();
     };
@@ -104,11 +183,17 @@ if (root instanceof HTMLElement) {
     };
 
     if (searchInput instanceof HTMLInputElement) {
-        searchInput.addEventListener('input', filter);
+        searchInput.addEventListener('input', () => {
+            currentPage = 1;
+            filter();
+        });
     }
 
     if (sortSelect instanceof HTMLSelectElement) {
-        sortSelect.addEventListener('change', apply);
+        sortSelect.addEventListener('change', () => {
+            currentPage = 1;
+            apply();
+        });
     }
 
     if (statusFilters instanceof HTMLElement) {
@@ -124,6 +209,7 @@ if (root instanceof HTMLElement) {
             }
 
             activeStatus = button.dataset.paymentStatus || '';
+            currentPage = 1;
             setActiveStatusButton(activeStatus);
             filter();
         });

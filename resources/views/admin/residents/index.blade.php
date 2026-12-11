@@ -152,6 +152,7 @@
                 </tbody>
             </table>
         </div>
+        <div class="rooms-pagination-bar admin-list-pagination" data-dynamic-list-pagination></div>
     @endif
 </section>
 
@@ -272,6 +273,7 @@
                 </tbody>
             </table>
         </div>
+        <div class="rooms-pagination-bar admin-list-pagination" data-dynamic-list-pagination></div>
     @endif
 </section>
 

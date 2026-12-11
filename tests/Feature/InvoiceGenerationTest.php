@@ -169,6 +169,7 @@ class InvoiceGenerationTest extends TestCase
         $this->assertStringContainsString('Periode sewa', $html);
         $this->assertStringContainsString('Jatuh tempo', $html);
         $this->assertStringContainsString('Diterbitkan', $html);
+        $this->assertStringContainsString('data-dynamic-list-pagination', $html);
         $this->assertStringNotContainsString('<table', $html);
     }
 }

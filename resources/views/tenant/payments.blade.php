@@ -6,11 +6,11 @@
 @php
     $formatRupiah = fn (float $value) => 'Rp '.number_format($value, 0, ',', '.');
     $statusBadges = [
-        'lunas' => 'text-bg-success',
-        'menunggu_verifikasi' => 'text-bg-warning',
-        'ditolak' => 'text-bg-danger',
-        'terlambat' => 'text-bg-danger',
-        'belum_dibayar' => 'text-bg-secondary',
+        'lunas' => 'kost-status-badge-success',
+        'menunggu_verifikasi' => 'kost-status-badge-warning',
+        'ditolak' => 'kost-status-badge-danger',
+        'terlambat' => 'kost-status-badge-danger',
+        'belum_dibayar' => 'kost-status-badge-neutral',
     ];
     $openInvoices = $invoices->filter(fn ($invoice) => ($statuses[$invoice->id] ?? 'belum_dibayar') !== 'lunas');
     $pendingInvoices = $invoices->filter(fn ($invoice) => ($statuses[$invoice->id] ?? 'belum_dibayar') === 'menunggu_verifikasi');
@@ -113,7 +113,7 @@
                 @foreach ($invoices as $invoice)
                     @php
                         $status = $statuses[$invoice->id] ?? 'belum_dibayar';
-                        $statusBadge = $statusBadges[$status] ?? 'text-bg-secondary';
+                        $statusBadge = $statusBadges[$status] ?? 'kost-status-badge-neutral';
                         $period = $invoice->period_start->format('d/m/Y').' — '.$invoice->period_end->format('d/m/Y');
                     @endphp
                     <div class="col-12 col-xxl-6 payment-item">
@@ -126,7 +126,7 @@
                                         <p class="payment-card-subtitle">{{ $invoice->resident?->room?->building?->name ?? 'Gedung belum ditentukan' }}</p>
                                     </div>
                                 </div>
-                                <span class="badge {{ $statusBadge }} payment-status-badge">{{ \App\Support\StatusLabels::paymentFlow($status) }}</span>
+                                <span class="kost-status-badge {{ $statusBadge }} payment-status-badge">{{ \App\Support\StatusLabels::paymentFlow($status) }}</span>
                             </header>
 
                             <div class="payment-card-body">
@@ -157,15 +157,27 @@
                             </div>
 
                             <footer class="payment-card-actions tenant-invoice-card-actions">
-                                @if ($invoice->status !== \App\Models\Invoice::STATUS_PAID)
+                                @if (in_array($status, ['belum_dibayar', 'terlambat', 'ditolak'], true))
                                     <p class="tenant-invoice-policy"><i class="bi bi-info-circle" aria-hidden="true"></i> Tidak ada denda otomatis.</p>
                                     <a href="{{ route('tenant.payments.create', $invoice) }}" class="btn btn-sm btn-primary tenant-invoice-pay">
                                         <i class="bi bi-send" aria-hidden="true"></i> Bayar / kirim bukti
                                     </a>
+                                @elseif ($status === 'menunggu_verifikasi')
+                                    <div class="tenant-invoice-state tenant-invoice-state-pending" role="status">
+                                        <span class="tenant-invoice-state-icon" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
+                                        <span>
+                                            <strong>Pembayaran menunggu verifikasi</strong>
+                                            <small>Konfirmasi sudah dikirim dan sedang diperiksa admin.</small>
+                                        </span>
+                                    </div>
                                 @else
-                                    <span class="payment-history-note payment-history-note-success">
-                                        <i class="bi bi-check-circle-fill" aria-hidden="true"></i> Tagihan lunas
-                                    </span>
+                                    <div class="tenant-invoice-state tenant-invoice-state-success" role="status">
+                                        <span class="tenant-invoice-state-icon" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                                        <span>
+                                            <strong>Tagihan lunas</strong>
+                                            <small>Pembayaran untuk tagihan ini telah diterima.</small>
+                                        </span>
+                                    </div>
                                 @endif
                             </footer>
                         </article>

@@ -158,6 +158,57 @@ class BookingReviewTest extends TestCase
     }
 
     /** @test */
+    public function prospective_cannot_be_approved_for_a_second_active_room(): void
+    {
+        $user = User::factory()->prospective()->create([
+            'id_card_verified_at' => now(),
+            'id_card_verification_status' => User::ID_CARD_VERIFICATION_ACCEPTED,
+        ]);
+        $otherRoom = Room::factory()->create([
+            'building_id' => $this->room->building_id,
+            'number' => '105',
+            'status' => Room::STATUS_AVAILABLE,
+        ]);
+        $start = Carbon::today()->addDays(5);
+        $end = $start->copy()->addMonthNoOverflow();
+
+        $firstBooking = Booking::factory()->create([
+            'user_id' => $user->id,
+            'room_id' => $this->room->id,
+            'status' => Booking::STATUS_PENDING,
+            'start_date' => $start->format('Y-m-d'),
+            'end_date' => $end->format('Y-m-d'),
+        ]);
+        $secondBooking = Booking::factory()->create([
+            'user_id' => $user->id,
+            'room_id' => $otherRoom->id,
+            'status' => Booking::STATUS_PENDING,
+            'start_date' => $start->format('Y-m-d'),
+            'end_date' => $end->format('Y-m-d'),
+        ]);
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.bookings.approve', $firstBooking))
+            ->assertRedirect(route('admin.bookings.index'));
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.bookings.approve', $secondBooking))
+            ->assertSessionHasErrors('user')
+            ->assertSessionHas('invalid', fn (string $message) => str_contains($message, 'Kamar '.$this->room->number));
+
+        $this->assertSame(Booking::STATUS_APPROVED, $firstBooking->fresh()->status);
+        $this->assertSame(Booking::STATUS_PENDING, $secondBooking->fresh()->status);
+        $this->assertSame(Room::STATUS_OCCUPIED, $this->room->fresh()->status);
+        $this->assertSame(Room::STATUS_AVAILABLE, $otherRoom->fresh()->status);
+        $this->assertSame(1, Resident::query()->where('user_id', $user->id)->where('status', Resident::STATUS_ACTIVE)->count());
+
+        $this->get(route('admin.bookings.index'))
+            ->assertOk()
+            ->assertSee('Tidak dapat disetujui: penghuni masih terikat dengan Kamar '.$this->room->number)
+            ->assertDontSee(route('admin.bookings.approve', $secondBooking), false);
+    }
+
+    /** @test */
     public function resident_activation_service_also_rejects_unverified_booking_accounts(): void
     {
         $booking = Booking::factory()->create(['room_id' => $this->room->id, 'status' => Booking::STATUS_PENDING]);

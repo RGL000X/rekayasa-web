@@ -80,10 +80,9 @@
                 <button type="submit" class="btn btn-primary btn-sm report-filter-submit"><i class="bi bi-funnel" aria-hidden="true"></i> Tampilkan</button>
             </div>
             <div class="report-filter-actions" aria-label="Aksi laporan">
-                <span class="report-filter-actions-label">Ekspor &amp; bagikan</span>
+                <span class="report-filter-actions-label">Ekspor laporan</span>
                 <a href="{{ route('admin.laporan.export', ['type' => $r['type'], 'period' => $r['period']]) }}" class="btn btn-success btn-sm report-action"><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Excel</a>
                 <button type="button" class="btn btn-outline-primary btn-sm report-action" onclick="window.print(); return false;"><i class="bi bi-printer" aria-hidden="true"></i> Cetak</button>
-                <a href="{{ route('admin.laporan.index', ['type' => $r['type'], 'period' => $r['period'], 'notify' => 1]) }}" class="btn btn-outline-secondary btn-sm report-action"><i class="bi bi-share" aria-hidden="true"></i> Bagikan + notifikasi</a>
             </div>
         </form>
     </div>
@@ -288,9 +287,9 @@
                                 $roomNumber = $item['room'] ?: '';
                                 $invoicePeriod = $item['invoice_month'] ?: '—';
                                 $statusBadge = match ($item['status']) {
-                                    'Terlambat', 'Ditolak' => 'text-bg-danger',
-                                    'Menunggu verifikasi', 'Belum dibayar' => 'text-bg-warning',
-                                    default => 'text-bg-info',
+                                    'Terlambat', 'Ditolak' => 'kost-status-badge-danger',
+                                    'Menunggu verifikasi', 'Belum dibayar' => 'kost-status-badge-warning',
+                                    default => 'kost-status-badge-info',
                                 };
                                 $searchText = \Illuminate\Support\Str::lower(collect([
                                     $userName,
@@ -319,7 +318,7 @@
                                 </td>
                                 <td class="report-number" data-label="Sisa pembayaran"><strong>Rp {{ number_format($remaining, 0, ',', '.') }}</strong></td>
                                 <td class="report-date" data-label="Jatuh tempo">{{ $item['due_date'] ?: '—' }}</td>
-                                <td data-label="Status"><span class="badge {{ $statusBadge }} report-status">{{ $item['status'] }}</span></td>
+                                <td data-label="Status"><span class="kost-status-badge {{ $statusBadge }} report-status">{{ $item['status'] }}</span></td>
                                 <td data-label="Rincian">
                                     <details class="report-row-details">
                                         <summary>Detail</summary>

@@ -138,6 +138,10 @@
                             $requestedAt = $booking->created_at?->format('d/m/Y H:i');
                             $reviewedAt = $booking->reviewed_at?->format('d/m/Y H:i');
                             $isPending = $bookingStatus === \App\Models\Booking::STATUS_PENDING;
+                            $currentResident = $booking->user?->residents?->first(
+                                fn ($resident) => in_array($resident->status, [\App\Models\Resident::STATUS_ACTIVE, \App\Models\Resident::STATUS_DEACTIVATED], true)
+                            );
+                            $cannotApprove = $isPending && $currentResident;
 
                             $statusTone = match ($bookingStatus) {
                                 \App\Models\Booking::STATUS_APPROVED => 'success',
@@ -181,6 +185,12 @@
                             <td class="admin-table-date">{{ $requestedAt ?? '—' }}</td>
                             <td>
                                 <x-admin-status :label="$bookingStatusLabel" :tone="$statusTone" />
+                                @if ($cannotApprove)
+                                    <div class="admin-table-approval-blocked">
+                                        <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
+                                        <span>Tidak dapat disetujui: penghuni masih terikat dengan Kamar {{ $currentResident->room?->number ?? 'aktif' }}.</span>
+                                    </div>
+                                @endif
                                 @if ($reviewedAt)<div class="admin-table-muted mt-1">Direview {{ $reviewedAt }}</div>@endif
                                 @if ($booking->admin_notes)
                                     <details class="admin-table-note admin-table-details"><summary>Catatan admin</summary><div>{{ $booking->admin_notes }}</div></details>
@@ -190,14 +200,16 @@
                                 <x-admin-row-actions label="Aksi pemesanan #{{ $booking->id }}">
                                     @if ($isPending)
                                         @can('approve', $booking)
-                                            <form action="{{ route('admin.bookings.approve', $booking) }}" method="POST" class="admin-inline-form"
-                                                data-confirm="Setujui booking #{{ $booking->id }} kamar {{ $booking->room?->number }}? Pengajuan lain yang bentrok otomatis ditolak."
-                                                data-confirm-title="Setujui booking"
-                                                data-confirm-label="Setujui"
-                                                data-confirm-variant="btn-success">
-                                                @csrf
-                                                <button type="submit" class="btn btn-success"><i class="bi bi-check-circle" aria-hidden="true"></i> Setujui</button>
-                                            </form>
+                                            @unless ($cannotApprove)
+                                                <form action="{{ route('admin.bookings.approve', $booking) }}" method="POST" class="admin-inline-form"
+                                                    data-confirm="Setujui booking #{{ $booking->id }} kamar {{ $booking->room?->number }}? Pengajuan lain yang bentrok otomatis ditolak."
+                                                    data-confirm-title="Setujui booking"
+                                                    data-confirm-label="Setujui"
+                                                    data-confirm-variant="btn-success">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-success"><i class="bi bi-check-circle" aria-hidden="true"></i> Setujui</button>
+                                                </form>
+                                            @endunless
                                         @endcan
                                         @can('reject', $booking)
                                             <form action="{{ route('admin.bookings.reject', $booking) }}" method="POST" class="admin-inline-form"
@@ -220,6 +232,7 @@
                 </tbody>
             </table>
         </div>
+        <div class="rooms-pagination-bar admin-list-pagination" data-dynamic-list-pagination></div>
     </div>
 @endif
     </div>

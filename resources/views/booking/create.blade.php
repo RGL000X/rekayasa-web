@@ -23,6 +23,29 @@
     </div>
 @endif
 
+@if ($existingBooking)
+    <section class="booking-existing-request" aria-labelledby="existingBookingTitle">
+        <span class="booking-existing-request-icon" aria-hidden="true"><i class="bi bi-info-circle-fill"></i></span>
+        <div class="booking-existing-request-content">
+            <h2 id="existingBookingTitle">Anda sudah mengajukan kamar ini</h2>
+            <p>
+                Satu akun hanya dapat memiliki satu pengajuan pending atau booking disetujui untuk kamar ini.
+                Memilih periode yang berbeda tidak membuat pengajuan kedua.
+            </p>
+            <div class="booking-existing-request-meta">
+                <span>Kamar {{ $room->number }}</span>
+                <span>{{ \App\Support\StatusLabels::booking($existingBooking->status) }}</span>
+                <span>Mulai {{ $existingBooking->start_date->format('d/m/Y') }}</span>
+            </div>
+            <div class="booking-existing-request-actions">
+                <a href="{{ route('booking.show', $existingBooking) }}" class="btn btn-primary">
+                    Lihat status pengajuan <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+                <a href="{{ route('kamar.show', $room) }}" class="btn btn-outline-secondary">Kembali ke kamar</a>
+            </div>
+        </div>
+    </section>
+@else
 <div class="row g-4">
     {{-- Kolom kiri: form data calon penghuni + tanggal mulai --}}
     <div class="col-12 col-lg-7">
@@ -102,4 +125,5 @@
         </div></div>
     </div>
 </div>
+@endif
 @endsection

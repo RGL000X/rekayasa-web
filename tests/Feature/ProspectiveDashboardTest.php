@@ -41,6 +41,10 @@ class ProspectiveDashboardTest extends TestCase
             ->assertSee('Pengajuan booking kamu')
             ->assertSee('Menunggu persetujuan')
             ->assertSee('A01')
+            ->assertSee('prospective-booking-item', false)
+            ->assertSee('prospective-booking-period', false)
+            ->assertSee('Lihat detail')
+            ->assertDontSee('<table', false)
             ->assertDontSee($other->room->number.'X'); // hanya pengajuan sendiri
 
         // pengajuan milik sendiri, tidak yang lain

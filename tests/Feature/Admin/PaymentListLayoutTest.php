@@ -89,7 +89,8 @@ class PaymentListLayoutTest extends TestCase
         $this->assertStringContainsString('data-payment-status="accepted"', $html);
         $this->assertStringContainsString('data-payment-status="rejected"', $html);
         $this->assertStringContainsString('data-payment-sort', $html);
-        $this->assertStringContainsString('3 dari 3 pembayaran', $html);
+        $this->assertStringContainsString('data-payment-pagination', $html);
+        $this->assertStringContainsString('3 pembayaran', $html);
 
         // Data pembayaran tetap lengkap dalam kartu ringkas.
         $this->assertStringContainsString('Andi Wijaya', $html);

@@ -92,6 +92,24 @@ class PaymentHistoryTest extends TestCase
     }
 
     /** @test */
+    public function pending_payment_shows_verification_state_instead_of_another_pay_action(): void
+    {
+        Payment::factory()->create([
+            'invoice_id' => $this->invoice->id,
+            'user_id' => $this->tenant->id,
+            'status' => Payment::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($this->tenant)->get(route('tenant.payments'))
+            ->assertOk()
+            ->assertSee('kost-status-badge kost-status-badge-warning payment-status-badge', false)
+            ->assertSee('Pembayaran menunggu verifikasi')
+            ->assertSee('Konfirmasi sudah dikirim dan sedang diperiksa admin.')
+            ->assertDontSee(route('tenant.payments.create', $this->invoice), false)
+            ->assertDontSee('Tidak ada denda otomatis.');
+    }
+
+    /** @test */
     public function invoice_status_belum_dibayar_menunggu_verifikasi_lunas_terlambat_ditolak(): void
     {
         // belum dibayar

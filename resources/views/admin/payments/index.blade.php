@@ -131,7 +131,7 @@
             </details>
             <div class="dynamic-toolbar-footer payment-toolbar-footer">
                 <p class="dynamic-toolbar-result" data-payment-result-count aria-live="polite">
-                    {{ $paymentStats['total'] }} dari {{ $paymentStats['total'] }} pembayaran
+                    {{ $paymentStats['total'] }} pembayaran
                 </p>
                 <button type="button" class="btn btn-sm dynamic-toolbar-reset d-none" data-payment-reset>
                     <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Reset filter
@@ -149,9 +149,9 @@
                     $status = $payment->status;
                     $isPending = $status === \App\Models\Payment::STATUS_PENDING;
                     $statusBadge = match ($status) {
-                        \App\Models\Payment::STATUS_ACCEPTED => 'text-bg-success',
-                        \App\Models\Payment::STATUS_REJECTED => 'text-bg-danger',
-                        default => 'text-bg-warning',
+                        \App\Models\Payment::STATUS_ACCEPTED => 'kost-status-badge-success',
+                        \App\Models\Payment::STATUS_REJECTED => 'kost-status-badge-danger',
+                        default => 'kost-status-badge-warning',
                     };
 
                     $userName = $payment->user?->name;
@@ -205,7 +205,7 @@
                                     <p class="payment-card-subtitle">{{ $room ?? 'Kamar —' }}</p>
                                 </div>
                             </div>
-                            <span class="badge {{ $statusBadge }} payment-status-badge">{{ $statusLabel }}</span>
+                            <span class="kost-status-badge {{ $statusBadge }} payment-status-badge">{{ $statusLabel }}</span>
                         </header>
 
                         <div class="payment-card-body">
@@ -307,6 +307,7 @@
                 </div>
             @endforeach
         </div>
+        <div class="rooms-pagination-bar admin-list-pagination" data-payment-pagination></div>
     </div>
 @endif
 @endsection

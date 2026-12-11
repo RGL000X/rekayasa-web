@@ -90,6 +90,8 @@ class ReportPeriodsAndExcelTest extends TestCase
             ->assertSee('Excel')
             ->assertSee('Cetak')
             ->assertSee('window.print()', false)
+            ->assertSee('Ekspor laporan')
+            ->assertDontSee('Bagikan + notifikasi')
             ->assertSee('data-kost-month-picker', false)
             ->assertSee('data-kost-month-picker-trigger', false)
             ->assertSee('aria-controls="periodPickerCalendar"', false)

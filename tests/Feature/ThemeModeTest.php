@@ -45,8 +45,9 @@ class ThemeModeTest extends TestCase
         $this->assertStringContainsString('offcanvas', $html);       // sidebar mobile
         $this->assertStringContainsString('aria-label="Buka menu admin"', $html);
         $this->assertStringContainsString('d-none d-lg-block', $html); // desktop sidebar; mobile uses offcanvas
-        $this->assertStringContainsString('Menu Utama', $html);
-        $this->assertStringContainsString('Lainnya', $html);
+        $this->assertStringContainsString('Prioritas', $html);
+        $this->assertStringContainsString('Pengelolaan', $html);
+        $this->assertStringContainsString('Laporan &amp; pembaruan', $html);
         $this->assertStringContainsString('Laporan Keuangan', $html);
         $this->assertStringContainsString('Kamar', $html);
         $this->assertStringContainsString('Penghuni', $html);
@@ -58,6 +59,20 @@ class ThemeModeTest extends TestCase
         $this->assertStringContainsString('aria-current="page"', $html);
         $this->assertStringContainsString('href="http://localhost/admin/invoices"', $html);
         $this->assertStringContainsString('dropdown', $html);        // user profile
+
+        $sidebarStart = strpos($html, '<nav class="kost-sidebar" aria-label="Navigasi admin">');
+        $this->assertNotFalse($sidebarStart);
+        $sidebarEnd = strpos($html, '</nav>', $sidebarStart);
+        $this->assertNotFalse($sidebarEnd);
+        $sidebarHtml = substr($html, $sidebarStart, $sidebarEnd - $sidebarStart);
+        $lastPosition = -1;
+
+        foreach (['Dashboard', 'Pemesanan', 'Pembayaran', 'Kamar', 'Penghuni', 'Tagihan', 'Keluhan', 'Laporan Keuangan', 'Notifikasi'] as $label) {
+            $position = strpos($sidebarHtml, $label);
+            $this->assertNotFalse($position, "Admin sidebar should contain {$label}.");
+            $this->assertTrue($position > $lastPosition, "Admin sidebar should prioritize {$label} in order.");
+            $lastPosition = $position;
+        }
 
         $css = file_get_contents(resource_path('css/app.css')) ?: '';
         $this->assertStringContainsString('--kost-navy: #144272;', $css);
@@ -149,14 +164,41 @@ class ThemeModeTest extends TestCase
         $this->assertStringContainsString('data-kost-theme-toggle', $html);
         $this->assertStringContainsString('kost-navbar', $html);
         $this->assertStringContainsString('navbar-toggler', $html);
+        $this->assertStringContainsString('data-bs-toggle="collapse"', $html);
+        $this->assertStringContainsString('kost-navbar-menu', $html);
+        $this->assertStringContainsString('kost-navbar-mobile-notification', $html);
+        $this->assertStringContainsString('kost-navbar-mobile-notification-link', $html);
         $this->assertStringContainsString('Beranda', $html);
         $this->assertStringContainsString('Calon penghuni', $html);
+        $this->assertStringContainsString('Notifikasi', $html);
         $this->assertStringContainsString('Hubungi Admin', $html);
         $this->assertStringContainsString('href="tel:+62895390474447"', $html);
         $this->assertStringContainsString('href="https://wa.me/62895390474447"', $html);
         $this->assertStringContainsString('data-admin-contact-qr="https://wa.me/62895390474447"', $html);
         $this->assertStringContainsString('href="'.route('kamar.index').'"', $html);
         $this->assertStringContainsString('Lihat pilihan kamar', $this->get('/')->assertOk()->getContent());
+
+        $menuStart = strpos($html, '<ul class="navbar-nav me-auto mb-2 mb-lg-0 kost-navbar-links">');
+        $this->assertNotFalse($menuStart);
+        $menuEnd = strpos($html, '</ul>', $menuStart);
+        $this->assertNotFalse($menuEnd);
+        $menuHtml = substr($html, $menuStart, $menuEnd - $menuStart);
+        $lastPosition = -1;
+
+        foreach ([
+            'Calon penghuni',
+            'href="'.route('kamar.index').'"',
+            'kost-navbar-mobile-notification-link',
+            'Hubungi Admin',
+            'Jelajahi',
+            'href="'.route('home').'"',
+            'href="'.route('location').'"',
+        ] as $menuItem) {
+            $position = strpos($menuHtml, $menuItem);
+            $this->assertNotFalse($position, "Prospective navigation should contain {$menuItem}.");
+            $this->assertTrue($position > $lastPosition, "Prospective navigation should prioritize {$menuItem} in order.");
+            $lastPosition = $position;
+        }
     }
 
     /** @test */

@@ -11,21 +11,26 @@
 <body>
     @php($navGroups = [
         [
-            'label' => 'Menu Utama',
+            'label' => 'Prioritas',
             'items' => [
                 ['route' => 'admin.dashboard', 'active' => 'admin.dashboard', 'label' => 'Dashboard', 'icon' => 'grid'],
-                ['route' => 'admin.kamar.index', 'active' => 'admin.kamar.*', 'label' => 'Kamar', 'icon' => 'door-open'],
-                ['route' => 'admin.penghuni.index', 'active' => 'admin.penghuni.*', 'label' => 'Penghuni', 'icon' => 'people'],
                 ['route' => 'admin.bookings.index', 'active' => 'admin.bookings.*', 'label' => 'Pemesanan', 'icon' => 'calendar-check'],
                 ['route' => 'admin.pembayaran.index', 'active' => 'admin.pembayaran.*', 'label' => 'Pembayaran', 'icon' => 'wallet2'],
-                ['route' => 'admin.laporan.index', 'active' => 'admin.laporan.*', 'label' => 'Laporan Keuangan', 'icon' => 'file-earmark-bar-graph'],
             ],
         ],
         [
-            'label' => 'Lainnya',
+            'label' => 'Pengelolaan',
             'items' => [
+                ['route' => 'admin.kamar.index', 'active' => 'admin.kamar.*', 'label' => 'Kamar', 'icon' => 'door-open'],
+                ['route' => 'admin.penghuni.index', 'active' => 'admin.penghuni.*', 'label' => 'Penghuni', 'icon' => 'people'],
                 ['route' => 'admin.invoices.index', 'active' => 'admin.invoices.*', 'label' => 'Tagihan', 'icon' => 'receipt'],
                 ['route' => 'admin.keluhan.index', 'active' => 'admin.keluhan.*', 'label' => 'Keluhan', 'icon' => 'chat-square-text'],
+            ],
+        ],
+        [
+            'label' => 'Laporan & pembaruan',
+            'items' => [
+                ['route' => 'admin.laporan.index', 'active' => 'admin.laporan.*', 'label' => 'Laporan Keuangan', 'icon' => 'file-earmark-bar-graph'],
                 ['route' => 'notifications.index', 'active' => 'notifications.*', 'label' => 'Notifikasi', 'icon' => 'bell'],
             ],
         ],

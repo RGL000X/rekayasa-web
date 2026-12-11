@@ -155,6 +155,8 @@ class ResidentController extends Controller
         $end = isset($validated['end_date']) ? Carbon::parse($validated['end_date'])->startOfDay() : $start->copy()->addMonthNoOverflow();
 
         DB::transaction(function () use ($user, $room, $start, $end, $validated) {
+            /** @var User $user */
+            $user = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             /** @var Room $room */
             $room = Room::query()->whereKey($room->id)->lockForUpdate()->firstOrFail();
 

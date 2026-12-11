@@ -6,6 +6,8 @@
 
 @section('content')
 @php
+    $nextStatuses = \App\Models\Complaint::TRANSITIONS[$complaint->status] ?? [];
+    $isResolved = $complaint->status === \App\Models\Complaint::STATUS_RESOLVED;
     $statusClass = match ($complaint->status) {
         \App\Models\Complaint::STATUS_RESOLVED => 'admin-status-success',
         \App\Models\Complaint::STATUS_PROCESSING => 'admin-status-warning',
@@ -18,7 +20,7 @@
         <div class="kost-dashboard-hero-copy">
             <p class="kost-dashboard-hero-kicker"><i class="bi bi-chat-square-text-fill" aria-hidden="true"></i> Layanan penghuni</p>
             <h1>Keluhan #{{ $complaint->id }}</h1>
-            <p>Tinjau informasi keluhan dan perbarui progres penanganannya.</p>
+            <p>{{ $isResolved ? 'Keluhan ini selesai dan hanya dapat dilihat.' : 'Tinjau keluhan dan lanjutkan ke tahap penanganan berikutnya.' }}</p>
         </div>
         <div class="kost-dashboard-hero-actions">
             <span class="booking-detail-hero-status {{ $complaint->status === \App\Models\Complaint::STATUS_RESOLVED ? 'is-success' : ($complaint->status === \App\Models\Complaint::STATUS_PROCESSING ? 'is-warning' : 'is-neutral') }}">
@@ -59,6 +61,12 @@
                         <dt><i class="bi bi-flag" aria-hidden="true"></i> Status</dt>
                         <dd><span class="admin-status-badge {{ $statusClass }}">{{ \App\Support\StatusLabels::complaint($complaint->status) }}</span></dd>
                     </div>
+                    @if ($complaint->estimated_resolution_date)
+                        <div class="booking-detail-item">
+                            <dt><i class="bi bi-calendar-check" aria-hidden="true"></i> Estimasi penyelesaian</dt>
+                            <dd>{{ $complaint->estimated_resolution_date->format('d/m/Y') }}</dd>
+                        </div>
+                    @endif
                 </dl>
 
                 <div class="complaint-description">
@@ -132,14 +140,15 @@
             </section>
         </div>
 
-        @can('update', $complaint)
-            <aside class="complaint-detail-sidebar">
+        <aside class="complaint-detail-sidebar">
+            @if ($nextStatuses)
+                @can('update', $complaint)
                 <section class="booking-detail-card complaint-update-card" aria-labelledby="complaintUpdateTitle">
                     <div class="booking-detail-card-heading">
                         <span class="booking-detail-section-icon" aria-hidden="true"><i class="bi bi-pencil-square"></i></span>
                         <div>
                             <h2 id="complaintUpdateTitle">Perbarui penanganan</h2>
-                            <p>Catat progres terbaru keluhan.</p>
+                            <p>Status hanya dapat bergerak ke tahap berikutnya.</p>
                         </div>
                     </div>
                     <div class="complaint-update-body">
@@ -153,17 +162,31 @@
                             <div class="mb-3">
                                 <label for="status" class="form-label">Status</label>
                                 <select name="status" id="status" class="form-select @error('status') is-invalid @enderror" required>
-                                    @foreach (['submitted' => 'Diajukan', 'processing' => 'Diproses', 'resolved' => 'Selesai'] as $value => $label)
-                                        <option value="{{ $value }}" @selected(old('status', $complaint->status) === $value)>{{ $label }}</option>
+                                    @foreach ($nextStatuses as $nextStatus)
+                                        <option value="{{ $nextStatus }}" @selected(old('status', $nextStatus) === $nextStatus)>{{ \App\Support\StatusLabels::complaint($nextStatus) }}</option>
                                     @endforeach
                                 </select>
                                 @error('status')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
+                            @if ($complaint->status === \App\Models\Complaint::STATUS_SUBMITTED)
+                                <div class="mb-3">
+                                    <label for="estimated_days" class="form-label">Estimasi penyelesaian <span class="text-danger">(wajib)</span></label>
+                                    <div class="input-group">
+                                        <input type="number" name="estimated_days" id="estimated_days" min="1" max="365" step="1"
+                                            value="{{ old('estimated_days') }}"
+                                            class="form-control @error('estimated_days') is-invalid @enderror"
+                                            placeholder="Contoh: 3" required>
+                                        <span class="input-group-text">hari kalender</span>
+                                    </div>
+                                    @error('estimated_days')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                                    <div class="form-text">Tanggal target akan dihitung sejak hari ini dan ditampilkan kepada penghuni.</div>
+                                </div>
+                            @endif
                             <div class="mb-3">
-                                <label for="handling_note" class="form-label">Catatan penanganan</label>
-                                <textarea name="handling_note" id="handling_note" rows="4" maxlength="2000"
+                                <label for="handling_note" class="form-label">Catatan progres <span class="text-danger">(wajib setiap perubahan)</span></label>
+                                <textarea name="handling_note" id="handling_note" rows="4" maxlength="2000" required
                                     class="form-control @error('handling_note') is-invalid @enderror"
-                                    placeholder="Tulis progres atau hasil penanganan...">{{ old('handling_note', $complaint->handling_note) }}</textarea>
+                                    placeholder="Jelaskan tindakan atau hasil pada tahap ini...">{{ old('handling_note') }}</textarea>
                                 @error('handling_note')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
                             <button type="submit" class="btn btn-primary w-100">
@@ -172,8 +195,19 @@
                         </form>
                     </div>
                 </section>
-            </aside>
-        @endcan
+                @endcan
+            @else
+                <section class="booking-detail-card complaint-resolved-notice" aria-labelledby="complaintResolvedTitle">
+                    <div class="booking-detail-card-heading">
+                        <span class="booking-detail-section-icon complaint-resolved-icon" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
+                        <div>
+                            <h2 id="complaintResolvedTitle">Penanganan selesai</h2>
+                            <p>Keluhan ini hanya dapat dilihat. Status dan catatan tidak dapat diubah lagi.</p>
+                        </div>
+                    </div>
+                </section>
+            @endif
+        </aside>
     </div>
 </div>
 @endsection

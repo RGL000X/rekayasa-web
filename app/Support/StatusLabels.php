@@ -78,10 +78,10 @@ class StatusLabels
     public static function roleBadge(?string $role): string
     {
         return match ($role) {
-            'tenant' => 'text-bg-success',
-            'prospective' => 'text-bg-warning',
-            'admin' => 'text-bg-primary',
-            default => 'text-bg-secondary',
+            'tenant' => 'admin-status-success',
+            'prospective' => 'admin-status-warning',
+            'admin' => 'admin-status-info',
+            default => 'admin-status-neutral',
         };
     }
 

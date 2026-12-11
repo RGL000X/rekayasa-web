@@ -32,6 +32,7 @@ class Complaint extends Model
         'photo_path',
         'status',
         'handling_note',
+        'estimated_resolution_date',
         'handled_by',
         'handled_at',
     ];
@@ -39,6 +40,7 @@ class Complaint extends Model
     protected function casts(): array
     {
         return [
+            'estimated_resolution_date' => 'date',
             'handled_at' => 'datetime',
         ];
     }

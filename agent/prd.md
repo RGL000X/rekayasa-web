@@ -37,11 +37,11 @@ Layanan kebersihan langsung, keamanan fisik, renovasi bangunan dan pengelolaan k
 ## 6. Alur Utama
 1. Calon penghuni melihat daftar kamar dan detail.
 2. Calon penghuni mendaftar; KTP diverifikasi admin. Verifikasi KTP mengesahkan identitas, tetapi belum mengaktifkan status penghuni.
-3. Calon penghuni mengajukan booking; admin menyetujui/menolak. Setelah booking disetujui dan kamar ditetapkan, sistem membuat penghuni aktif dan mengubah peran menjadi Penghuni.
+3. Calon penghuni mengajukan booking; admin menyetujui/menolak. Satu akun tidak dapat mengajukan kamar yang sama berulang kali selama ada pengajuan pending atau booking disetujui, meskipun periodenya berbeda; pengajuan ditolak/dibatalkan boleh diajukan kembali. Setelah booking disetujui dan kamar ditetapkan, sistem membuat penghuni aktif dan mengubah peran menjadi Penghuni. Satu akun hanya boleh memiliki satu kamar/penghuni aktif; persetujuan booking lain ditolak sampai masa tinggal aktif berakhir.
 4. Penghuni melihat tagihan, memilih metode pembayaran sesuai opsi, mengirim konfirmasi/bukti bila diperlukan.
 5. Admin memverifikasi pembayaran; status diperbarui dan riwayat tercatat.
 6. Sistem mengingatkan tagihan mendekati atau melewati jatuh tempo.
-7. Penghuni mengirim keluhan; admin memperbarui status Diajukan → Diproses → Selesai.
+7. Penghuni mengirim keluhan; admin hanya dapat mengubah status berurutan Diajukan → Diproses → Selesai. Catatan wajib diisi setiap kali status berubah. Saat mulai memproses, admin menetapkan estimasi penyelesaian dalam hari kalender dan penghuni dapat melihat tanggal target. Keluhan Selesai hanya dapat dilihat dan tidak dapat diubah.
 8. Pemilik melihat ringkasan dan laporan bulanan.
 
 ## 7. Fitur dan Prioritas
@@ -57,7 +57,7 @@ Layanan kebersihan langsung, keamanan fisik, renovasi bangunan dan pengelolaan k
 | KF-08 | Form keluhan | Must |
 | KF-09 | Manajemen keluhan | Must |
 | KF-10 | Laporan keuangan bulanan | Must |
-| KF-11 | Notifikasi laporan tersedia | Should |
+| KF-11 | Notifikasi otomatis laporan bulanan tersedia kepada semua admin pada tanggal 1 untuk periode bulan sebelumnya; tautan membuka laporan yang siap dicetak atau diunduh sebagai Excel | Should |
 | KF-12 | Verifikasi pembayaran | Must |
 | KF-13 | Integrasi pembayaran digital (bank/VA/e-wallet) | Could, perlu ditinjau |
 | KF-14 | Notifikasi keluhan baru | Should |

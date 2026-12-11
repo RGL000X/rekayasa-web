@@ -206,20 +206,38 @@ class ComplaintTest extends TestCase
     {
         $complaint = Complaint::factory()->create(['room_id' => $this->room->id, 'user_id' => $this->tenant->id, 'status' => Complaint::STATUS_SUBMITTED]);
 
-        $this->actingAs($this->admin)->get(route('admin.keluhan.show', $complaint))->assertOk();
+        $this->actingAs($this->admin)->get(route('admin.keluhan.show', $complaint))
+            ->assertOk()
+            ->assertSee('name="estimated_days"', false)
+            ->assertSee('wajib setiap perubahan');
 
         // Diajukan → Diproses
-        $this->actingAs($this->admin)->put(route('admin.keluhan.update', $complaint), ['status' => 'processing', 'handling_note' => 'Sedang dicek'])
-            ->assertRedirect(route('admin.keluhan.index'));
+        $this->actingAs($this->admin)->put(route('admin.keluhan.update', $complaint), [
+            'status' => 'processing',
+            'handling_note' => 'Sedang dicek',
+            'estimated_days' => 3,
+        ])->assertRedirect(route('admin.keluhan.show', $complaint));
         $complaint->refresh();
         $this->assertSame(Complaint::STATUS_PROCESSING, $complaint->status);
         $this->assertSame('Sedang dicek', $complaint->handling_note);
         $this->assertSame($this->admin->id, $complaint->handled_by);
         $this->assertNotNull($complaint->handled_at);
+        $this->assertSame(today()->addDays(3)->toDateString(), $complaint->estimated_resolution_date->toDateString());
+        $this->actingAs($this->tenant)->get(route('tenant.keluhan.show', $complaint))
+            ->assertOk()
+            ->assertSee('Estimasi penyelesaian')
+            ->assertSee($complaint->estimated_resolution_date->format('d/m/Y'));
 
         // Diproses → Selesai
-        $this->actingAs($this->admin)->put(route('admin.keluhan.update', $complaint), ['status' => 'resolved', 'handling_note' => 'Selesai diperbaiki']);
+        $this->actingAs($this->admin)->put(route('admin.keluhan.update', $complaint), [
+            'status' => 'resolved',
+            'handling_note' => 'Selesai diperbaiki',
+        ])->assertRedirect(route('admin.keluhan.show', $complaint));
         $this->assertSame(Complaint::STATUS_RESOLVED, $complaint->fresh()->status);
+        $this->actingAs($this->admin)->get(route('admin.keluhan.show', $complaint))
+            ->assertOk()
+            ->assertSee('Keluhan ini hanya dapat dilihat')
+            ->assertDontSee(route('admin.keluhan.update', $complaint), false);
 
         // riwayat penanganan
         $this->assertGreaterThanOrEqual(2, ComplaintEvent::where('complaint_id', $complaint->id)->count());
@@ -232,10 +250,79 @@ class ComplaintTest extends TestCase
         $complaint = Complaint::factory()->create(['room_id' => $this->room->id, 'user_id' => $this->tenant->id, 'status' => Complaint::STATUS_SUBMITTED]);
 
         // Diajukan → Selesai langsung ditolak (harus lewat Diproses)
-        $this->actingAs($this->admin)->put(route('admin.keluhan.update', $complaint), ['status' => 'resolved'])->assertStatus(422);
+        $this->actingAs($this->admin)->put(route('admin.keluhan.update', $complaint), [
+            'status' => 'resolved',
+            'handling_note' => 'Melewati tahap proses',
+        ])->assertStatus(422);
         // sama→sama ditolak
-        $this->actingAs($this->admin)->put(route('admin.keluhan.update', $complaint), ['status' => 'submitted'])->assertStatus(422);
+        $this->actingAs($this->admin)->put(route('admin.keluhan.update', $complaint), [
+            'status' => 'submitted',
+            'handling_note' => 'Status tidak berubah',
+        ])->assertStatus(422);
         $this->assertSame(Complaint::STATUS_SUBMITTED, $complaint->fresh()->status);
+
+        $processing = Complaint::factory()->create([
+            'room_id' => $this->room->id,
+            'user_id' => $this->tenant->id,
+            'status' => Complaint::STATUS_PROCESSING,
+        ]);
+        $this->actingAs($this->admin)->put(route('admin.keluhan.update', $processing), [
+            'status' => 'submitted',
+            'handling_note' => 'Tidak boleh mundur',
+        ])->assertStatus(422);
+
+        $resolved = Complaint::factory()->create([
+            'room_id' => $this->room->id,
+            'user_id' => $this->tenant->id,
+            'status' => Complaint::STATUS_RESOLVED,
+        ]);
+        $this->actingAs($this->admin)->put(route('admin.keluhan.update', $resolved), [
+            'status' => 'processing',
+            'handling_note' => 'Tidak boleh dibuka kembali',
+            'estimated_days' => 2,
+        ])->assertStatus(422);
+    }
+
+    /** @test */
+    public function admin_must_enter_a_note_for_each_change_and_an_estimate_when_starting_work(): void
+    {
+        $complaint = Complaint::factory()->create([
+            'room_id' => $this->room->id,
+            'user_id' => $this->tenant->id,
+            'status' => Complaint::STATUS_SUBMITTED,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.keluhan.update', $complaint), [
+                'status' => 'processing',
+                'estimated_days' => 3,
+            ])
+            ->assertSessionHasErrors('handling_note');
+        $this->assertSame(Complaint::STATUS_SUBMITTED, $complaint->fresh()->status);
+
+        $this->put(route('admin.keluhan.update', $complaint), [
+            'status' => 'processing',
+            'handling_note' => 'Mulai ditangani',
+        ])->assertSessionHasErrors('estimated_days');
+
+        $this->put(route('admin.keluhan.update', $complaint), [
+            'status' => 'processing',
+            'handling_note' => 'Mulai ditangani',
+            'estimated_days' => 0,
+        ])->assertSessionHasErrors('estimated_days');
+
+        $this->put(route('admin.keluhan.update', $complaint), [
+            'status' => 'processing',
+            'handling_note' => 'Mulai ditangani',
+            'estimated_days' => 4,
+        ])->assertRedirect(route('admin.keluhan.show', $complaint));
+
+        $this->put(route('admin.keluhan.update', $complaint), [
+            'status' => 'resolved',
+        ])->assertSessionHasErrors('handling_note');
+
+        $this->assertSame(Complaint::STATUS_PROCESSING, $complaint->fresh()->status);
+        $this->assertNotNull($complaint->fresh()->estimated_resolution_date);
     }
 
     /** @test */
@@ -245,6 +332,6 @@ class ComplaintTest extends TestCase
 
         $this->actingAs($this->admin)->put(route('admin.keluhan.update', $complaint), ['status' => 'hacked'])->assertSessionHasErrors('status');
         $this->actingAs($this->admin)->put(route('admin.keluhan.update', $complaint), ['status' => 'processing', 'handling_note' => str_repeat('x', 2001)])
-            ->assertSessionHasErrors('handling_note');
+            ->assertSessionHasErrors(['handling_note', 'estimated_days']);
     }
 }
